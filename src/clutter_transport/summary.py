@@ -1,0 +1,186 @@
+"""Summary rows computed from the raw result files of the experiments."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+
+import numpy as np
+from scipy import stats as sps
+
+from .stats import clopper_pearson
+
+MODEL_ORDER = ("gauss", "k2", "k05")
+
+
+def _order(model: str) -> int:
+    return MODEL_ORDER.index(model)
+
+
+def detector_counts(record: dict, detector: str, step: int | None):
+    """Exceedance counts of one detector in an E1 or E2 record, or None."""
+    if detector == "learned":
+        return record["learned"].get(str(step))
+    return record.get(detector)
+
+
+def calibration_rows(records: list[dict], detectors, step: int) -> list[dict]:
+    """Per model, n_train, detector and level: rates over seeds and coverage."""
+    groups = defaultdict(list)
+    for r in records:
+        for det in detectors:
+            counts = detector_counts(r, det, step)
+            if counts is not None:
+                groups[(r["model"], r["n_train"], det)].append((r, counts))
+    rows = []
+    for (model, n_train, det), items in sorted(
+        groups.items(),
+        key=lambda kv: (_order(kv[0][0]), kv[0][1], detectors.index(kv[0][2])),
+    ):
+        n_test = items[0][0]["n_test"]
+        for i, level in enumerate(items[0][0]["levels"]):
+            k = np.array([counts[i] for _, counts in items])
+            lo, hi = clopper_pearson(k, n_test)
+            rate = k / n_test
+            rows.append(
+                {
+                    "model": model,
+                    "n_train": n_train,
+                    "detector": det,
+                    "level": level,
+                    "n_seeds": len(k),
+                    "n_test": n_test,
+                    "rate_mean": float(rate.mean()),
+                    "ratio_mean": float(rate.mean() / level),
+                    "ratio_min": float(rate.min() / level),
+                    "ratio_max": float(rate.max() / level),
+                    "covered": int(np.sum((lo <= level) & (level <= hi))),
+                }
+            )
+    return rows
+
+
+def log_ratio(count, n_test: int, level: float) -> float:
+    """log10 of measured over nominal rate, with a half count to avoid zero."""
+    return float(np.log10((count + 0.5) / n_test / level))
+
+
+def budget_rows(records: list[dict], optimum: dict, n_levels: int = 3) -> list[dict]:
+    """Per model, n_train and step: mean log-ratio per level and held-out loss."""
+    groups = defaultdict(list)
+    for r in records:
+        for step, counts in r["learned"].items():
+            groups[(r["model"], r["n_train"], int(step))].append((r, counts, step))
+    rows = []
+    for (model, n_train, step), items in sorted(
+        groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1], kv[0][2])
+    ):
+        levels = items[0][0]["levels"]
+        n_test = items[0][0]["n_test"]
+        ratios = np.array(
+            [
+                [log_ratio(c[i], n_test, levels[i]) for i in range(len(levels))]
+                for _, c, _ in items
+            ]
+        )
+        loss = float(np.mean([r["fm_loss"][s] for r, _, s in items]))
+        floor = optimum.get(model)
+        rows.append(
+            {
+                "model": model,
+                "n_train": n_train,
+                "step": step,
+                "n_seeds": len(items),
+                "log10_ratio": ratios.mean(axis=0).tolist(),
+                "mean_abs_error": float(np.abs(ratios[:, :n_levels]).mean()),
+                "fm_loss": loss,
+                "excess_loss": None if floor is None else loss - floor,
+            }
+        )
+    return rows
+
+
+def loss_error_correlation(records: list[dict], model: str, n_levels: int = 3) -> dict:
+    """Spearman correlation of held-out loss with the mean absolute log-ratio."""
+    losses, errors, sizes = [], [], []
+    for r in records:
+        if r["model"] != model:
+            continue
+        for step, counts in r["learned"].items():
+            ratios = [
+                log_ratio(counts[i], r["n_test"], r["levels"][i])
+                for i in range(n_levels)
+            ]
+            losses.append(r["fm_loss"][step])
+            errors.append(float(np.mean(np.abs(ratios))))
+            sizes.append(r["n_train"])
+    losses, errors, sizes = np.array(losses), np.array(errors), np.array(sizes)
+    out = {
+        "n_points": len(losses),
+        "spearman_all": float(sps.spearmanr(losses, errors)[0]),
+    }
+    out["spearman_by_n_train"] = {
+        int(n): float(sps.spearmanr(losses[sizes == n], errors[sizes == n])[0])
+        for n in sorted(set(sizes.tolist()))
+    }
+    return out
+
+
+def power_rows(records: list[dict]) -> list[dict]:
+    """Per model, n_train, detector, SNR and false-alarm rate: Pd over seeds."""
+    groups = defaultdict(list)
+    for r in records:
+        for det, by_alpha in r["pd"].items():
+            for ai, alpha in enumerate(r["alphas"]):
+                for si, snr in enumerate(r["snr_db"]):
+                    groups[(r["model"], r["n_train"], det, alpha, snr)].append(
+                        (by_alpha[ai][si], r["pauc"][det][si])
+                    )
+    rows = []
+    for (model, n_train, det, alpha, snr), vals in sorted(
+        groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1:])
+    ):
+        pd = np.array([v[0] for v in vals])
+        pauc = np.array([v[1] for v in vals])
+        rows.append(
+            {
+                "model": model,
+                "n_train": n_train,
+                "detector": det,
+                "alpha": alpha,
+                "snr_db": snr,
+                "n_seeds": len(vals),
+                "pd_mean": float(pd.mean()),
+                "pd_min": float(pd.min()),
+                "pd_max": float(pd.max()),
+                "pauc_mean": float(pauc.mean()),
+            }
+        )
+    return rows
+
+
+def shift_rows(records: list[dict]) -> list[dict]:
+    """Per model, n_train, kind, case and detector: AUROC over seeds."""
+    groups = defaultdict(list)
+    for r in records:
+        for kind in ("patch", "scene"):
+            for case, by_det in r[kind].items():
+                for det, value in by_det.items():
+                    groups[(r["model"], r["n_train"], kind, case, det)].append(value)
+    rows = []
+    for (model, n_train, kind, case, det), vals in sorted(
+        groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1:])
+    ):
+        rows.append(
+            {
+                "model": model,
+                "n_train": n_train,
+                "kind": kind,
+                "case": case,
+                "detector": det,
+                "n_seeds": len(vals),
+                "auroc_mean": float(np.mean(vals)),
+                "auroc_min": float(np.min(vals)),
+                "auroc_max": float(np.max(vals)),
+            }
+        )
+    return rows

@@ -1,0 +1,137 @@
+import math
+
+from clutter_transport.summary import (
+    budget_rows,
+    calibration_rows,
+    log_ratio,
+    loss_error_correlation,
+    power_rows,
+    shift_rows,
+)
+
+
+def e1_record(seed, oracle, learned):
+    return {
+        "model": "gauss",
+        "n_train": 1000,
+        "seed": seed,
+        "levels": [0.1, 0.01],
+        "n_test": 1000,
+        "oracle": oracle,
+        "plugin_gauss": oracle,
+        "plugin_compound": None,
+        "learned": {"16000": learned},
+    }
+
+
+def test_log_ratio_is_zero_when_the_half_count_rate_equals_nominal():
+    assert abs(log_ratio(9.5, 1000, 0.01)) < 1e-12
+    assert abs(log_ratio(99.5, 1000, 0.1) - 0.0) < 1e-12
+    assert abs(log_ratio(99.5, 1000, 0.01) - 1.0) < 1e-12
+
+
+def test_calibration_rows_hand_values():
+    records = [
+        e1_record(0, [100, 10], [110, 20]),
+        e1_record(1, [90, 12], [100, 20]),
+    ]
+    rows = calibration_rows(records, ["oracle", "learned"], 16000)
+    by_key = {(r["detector"], r["level"]): r for r in rows}
+    oracle = by_key[("oracle", 0.1)]
+    assert math.isclose(oracle["ratio_mean"], 0.95)
+    assert math.isclose(oracle["ratio_min"], 0.9) and math.isclose(
+        oracle["ratio_max"], 1.0
+    )
+    assert oracle["covered"] == 2 and oracle["n_seeds"] == 2
+    # 20 of 1000 has a 95 percent interval of about [0.012, 0.031]: it excludes 0.01
+    assert by_key[("learned", 0.01)]["covered"] == 0
+    assert math.isclose(by_key[("learned", 0.01)]["ratio_mean"], 2.0)
+
+
+def e2_record(seed, n_train, losses, counts):
+    return {
+        "model": "gauss",
+        "n_train": n_train,
+        "seed": seed,
+        "levels": [0.1, 0.01, 0.001],
+        "n_test": 1000,
+        "learned": {str(s): c for s, c in counts.items()},
+        "fm_loss": {str(s): v for s, v in losses.items()},
+    }
+
+
+def test_budget_rows_average_the_loss_and_subtract_the_optimum():
+    counts = {10: [99, 9, 0], 20: [99, 9, 0]}
+    records = [
+        e2_record(0, 1000, {10: 3.0, 20: 2.5}, counts),
+        e2_record(1, 1000, {10: 3.2, 20: 2.7}, counts),
+    ]
+    rows = budget_rows(records, {"gauss": 2.0})
+    assert [r["step"] for r in rows] == [10, 20]
+    assert math.isclose(rows[0]["fm_loss"], 3.1) and math.isclose(
+        rows[0]["excess_loss"], 1.1
+    )
+    assert math.isclose(rows[1]["excess_loss"], 0.6)
+    expected = [math.log10(0.995), math.log10(0.95), math.log10(0.5)]
+    assert all(
+        math.isclose(a, b)
+        for a, b in zip(rows[0]["log10_ratio"], expected, strict=True)
+    )
+
+
+def test_loss_error_correlation_sign():
+    records = []
+    for i, (loss, c) in enumerate([(1.0, 10), (2.0, 30), (3.0, 90), (4.0, 300)]):
+        counts = {1: [c, c, c]}
+        records.append(e2_record(i, 1000, {1: loss}, counts))
+    out = loss_error_correlation(records, "gauss")
+    assert out["n_points"] == 4 and math.isclose(out["spearman_all"], 1.0)
+    for r, loss in zip(records, [4.0, 3.0, 2.0, 1.0], strict=True):
+        r["fm_loss"]["1"] = loss
+    assert math.isclose(loss_error_correlation(records, "gauss")["spearman_all"], -1.0)
+
+
+def test_power_and_shift_rows_summarise_over_seeds():
+    base = {"model": "k2", "n_train": 100, "alphas": [0.01], "snr_db": [0, 10]}
+    records = [
+        base
+        | {
+            "seed": 0,
+            "pd": {"learned_energy": [[0.1, 0.5]]},
+            "pauc": {"learned_energy": [0.2, 0.6]},
+        },
+        base
+        | {
+            "seed": 1,
+            "pd": {"learned_energy": [[0.3, 0.7]]},
+            "pauc": {"learned_energy": [0.4, 0.8]},
+        },
+    ]
+    rows = power_rows(records)
+    top = [r for r in rows if r["snr_db"] == 10][0]
+    assert (
+        math.isclose(top["pd_mean"], 0.6)
+        and top["pd_min"] == 0.5
+        and top["pd_max"] == 0.7
+    )
+    assert math.isclose(top["pauc_mean"], 0.7)
+    shifts = [
+        {
+            "model": "k2",
+            "n_train": 100,
+            "patch": {"a": {"x": 0.6}},
+            "scene": {"b": {"x": 0.9}},
+        },
+        {
+            "model": "k2",
+            "n_train": 100,
+            "patch": {"a": {"x": 0.8}},
+            "scene": {"b": {"x": 0.7}},
+        },
+    ]
+    got = {(r["kind"], r["case"]): r for r in shift_rows(shifts)}
+    assert math.isclose(got[("patch", "a")]["auroc_mean"], 0.7)
+    assert (
+        got[("scene", "b")]["auroc_min"] == 0.7
+        and got[("scene", "b")]["auroc_max"] == 0.9
+    )
