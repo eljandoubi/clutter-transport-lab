@@ -184,3 +184,29 @@ def shift_rows(records: list[dict]) -> list[dict]:
             }
         )
     return rows
+
+
+def density_rows(records: list[dict], step: int) -> tuple[list[dict], list[dict]]:
+    """KL estimate of the flow density over seeds, and calibration of its statistics."""
+    subset = [r for r in records if r["step"] == step]
+    groups = defaultdict(list)
+    for r in subset:
+        groups[(r["model"], r["n_train"])].append(r)
+    kl_rows = []
+    for (model, n_train), items in sorted(
+        groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1])
+    ):
+        kl = np.array([r["kl_estimate"] for r in items])
+        kl_rows.append(
+            {
+                "model": model,
+                "n_train": n_train,
+                "step": step,
+                "n_seeds": len(items),
+                "kl_mean": float(kl.mean()),
+                "kl_min": float(kl.min()),
+                "kl_max": float(kl.max()),
+                "kl_se_mean": float(np.mean([r["kl_se"] for r in items])),
+            }
+        )
+    return kl_rows, calibration_rows(subset, ("oracle", "latent", "density"), step)

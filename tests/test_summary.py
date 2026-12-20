@@ -3,6 +3,7 @@ import math
 from clutter_transport.summary import (
     budget_rows,
     calibration_rows,
+    density_rows,
     log_ratio,
     loss_error_correlation,
     power_rows,
@@ -135,3 +136,27 @@ def test_power_and_shift_rows_summarise_over_seeds():
         got[("scene", "b")]["auroc_min"] == 0.7
         and got[("scene", "b")]["auroc_max"] == 0.9
     )
+
+
+def test_density_rows_group_by_model_and_size():
+    base = {
+        "model": "gauss",
+        "n_train": 100,
+        "step": 20,
+        "levels": [0.1],
+        "n_test": 1000,
+    }
+    records = [
+        base
+        | {"seed": 0, "kl_estimate": 0.2, "kl_se": 0.01}
+        | {"oracle": [100], "latent": [120], "density": [90]},
+        base
+        | {"seed": 1, "kl_estimate": 0.4, "kl_se": 0.03}
+        | {"oracle": [100], "latent": [110], "density": [100]},
+    ]
+    kl, cal = density_rows(records, 20)
+    assert kl[0]["n_seeds"] == 2 and math.isclose(kl[0]["kl_mean"], 0.3)
+    assert math.isclose(kl[0]["kl_se_mean"], 0.02)
+    by_detector = {r["detector"]: r for r in cal}
+    assert math.isclose(by_detector["latent"]["ratio_mean"], 1.15)
+    assert math.isclose(by_detector["density"]["ratio_mean"], 0.95)
