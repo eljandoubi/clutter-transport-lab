@@ -308,7 +308,7 @@ Scenes. In Gaussian clutter every detector has an AUROC of at least 0.999 for th
 
 ### E5 density
 
-Protocol: flows at 4,000 and 32,000 steps with training sizes 10,000 and 100,000, five seeds, Gaussian clutter and K clutter of shape 2. The error is the Kullback-Leibler divergence in nats from the exact clutter law to the learned law, estimated on the first 20,000 vectors of the test stream with the change-of-variables log-density, integrated with 16 RK4 steps. `density` thresholds the negative learned log-density at quantiles of 20,000 samples of the model itself, and `latent` is the reference-space norm of E1. At 1e-3 the `density` threshold sits near the 20th largest of those 20,000 samples, so the rate it gives is uncertain by about 22 percent ($1/\sqrt{20}$) on top of the noise of the test set, and its 1e-3 column is a rough guide. A last table compares 4, 8, 16 and 32 RK4 steps on the 100,000-vector flows at 32,000 steps, on the first 5,000 test vectors.
+Protocol: flows at 4,000 and 32,000 steps with training sizes 10,000 and 100,000, five seeds, Gaussian clutter and K clutter of shape 2. The error is the Kullback-Leibler divergence in nats from the exact clutter law to the learned law, estimated on the first 20,000 vectors of the test stream with the change-of-variables log-density, integrated with 16 RK4 steps. The `mean s.e.` column is the mean over seeds of the standard error of that estimate over the test vectors. `density` thresholds the negative learned log-density at quantiles of 20,000 samples of the model itself, and `latent` is the reference-space norm of E1. At 1e-3 the `density` threshold sits near the 20th largest of those 20,000 samples, so the rate it gives is uncertain by about 22 percent ($1/\sqrt{20}$) on top of the noise of the test set, and its 1e-3 column is a rough guide. A last table compares 4, 8, 16 and 32 RK4 steps on the 100,000-vector flows at 32,000 steps, on the first 5,000 test vectors.
 
 **E5 density error**
 
@@ -453,7 +453,7 @@ In K clutter of shape 2 the ratios are 1.08, 1.14, 0.90 and 0.55, against 1.09, 
 | `src/clutter_transport/detectors.py`, `calibration.py` | detector statistics, plug-in estimators, exceedance counts for every detector |
 | `src/clutter_transport/stats.py`, `summary.py` | Clopper-Pearson and Student-t intervals, AUROC, the summary rows behind the tables |
 | `scripts/` | `pilot_validation.py`, `train_flows.py`, `e1_calibration.py` to `e6_ablation.py` (each takes `--quick` for tiny sizes), `e5_rk_check.py`, `report.py` and `update_readme.py` |
-| `tests/` | unit tests with expected values from closed forms or hand calculations, and a quick run of every script |
+| `tests/` | unit tests with expected values from closed forms or hand calculations, a quick run of every script, and a check that the README tables match `results/` |
 | `Makefile`, `.github/workflows/ci.yml` | one target per step; lint and tests on Python 3.11 and 3.12 |
 | `results/` | the JSON files the scripts wrote, `tables/` with CSV files and `tables.md`, the figures, and the folders `d16/` and `n1e6/` of the side runs |
 
