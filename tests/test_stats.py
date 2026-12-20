@@ -1,7 +1,12 @@
 import numpy as np
 from scipy import stats as sps
 
-from clutter_transport.stats import bootstrap_mean_ci, clopper_pearson, interval_covers
+from clutter_transport.stats import (
+    auroc,
+    bootstrap_mean_ci,
+    clopper_pearson,
+    interval_covers,
+)
 
 
 def test_zero_successes_upper_bound_is_closed_form():
@@ -52,3 +57,10 @@ def test_bootstrap_interval_contains_the_mean_of_a_normal_sample():
     lo, hi = bootstrap_mean_ci(sample, rng)
     assert lo < 5.0 < hi
     assert hi - lo < 0.4
+
+
+def test_auroc_counts_ordered_pairs_and_ties_as_half():
+    assert auroc([1, 2], [3, 0]) == 0.5
+    assert auroc([1, 2], [3, 4]) == 1.0
+    assert auroc([1, 1], [1, 1]) == 0.5
+    assert auroc([3, 4], [1, 2]) == 0.0

@@ -32,3 +32,10 @@ def bootstrap_mean_ci(
     means = values[idx].mean(axis=1)
     a = 1.0 - confidence
     return float(np.quantile(means, a / 2)), float(np.quantile(means, 1 - a / 2))
+
+
+def auroc(negative, positive) -> float:
+    """Probability that a positive score exceeds a negative one, ties counting half."""
+    ranks = stats.rankdata(np.concatenate([negative, positive]))
+    n_pos, n_neg = len(positive), len(negative)
+    return float((ranks[n_neg:].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg))
