@@ -196,3 +196,26 @@ def test_compound_density_integrates_to_one_in_one_dimension():
 
     total, _ = integrate.quad(radial, 0, np.inf, epsabs=1e-10, limit=200)
     assert abs(total - 1.0) < 1e-6
+
+
+@pytest.mark.parametrize("clutter", MODELS, ids=lambda c: c.name)
+def test_energy_law_at_zero_is_one_without_warnings(clutter):
+    with np.errstate(divide="raise", invalid="raise"):
+        sf = energy_sf(clutter, np.array([0.0, 1.0]))
+    assert sf[0] == 1.0 and 0.0 < sf[1] < 1.0
+
+
+def test_compound_density_at_the_origin_is_the_limit_when_nu_exceeds_d():
+    # E[1 / tau] = nu / (nu - 1) = 1.5 for nu = 3, so the density at 0 is 1.5 / pi
+    clutter = Clutter(1, nu=3.0)
+    origin = np.zeros((1, 1), dtype=complex)
+    np.testing.assert_allclose(np.exp(true_log_density(clutter, origin)), 1.5 / np.pi)
+    near = np.full((1, 1), 1e-5 + 0j)
+    np.testing.assert_allclose(
+        true_log_density(clutter, near), true_log_density(clutter, origin), atol=1e-3
+    )
+
+
+def test_compound_density_at_the_origin_diverges_when_nu_is_at_most_d():
+    origin = np.zeros((1, 2), dtype=complex)
+    assert true_log_density(Clutter(2, nu=0.5), origin)[0] == np.inf

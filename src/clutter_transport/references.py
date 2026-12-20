@@ -12,9 +12,11 @@ def _log_compound_sf(d: int, nu: float, t) -> np.ndarray:
     """log P(tau G > t): tau ~ gamma(nu, scale 1/nu), G ~ gamma(d, 1), integer d."""
     t = np.asarray(t, dtype=float)
     flat = t.reshape(-1)
+    positive = flat > 0
+    safe = np.where(positive, flat, 1.0)
     k = np.arange(d)[:, None]
-    z = (2.0 * np.sqrt(nu * flat))[None, :]
-    log_t = np.log(flat)[None, :]
+    z = (2.0 * np.sqrt(nu * safe))[None, :]
+    log_t = np.log(safe)[None, :]
     log_terms = (
         np.log(2.0)
         + nu * np.log(nu)
@@ -25,7 +27,8 @@ def _log_compound_sf(d: int, nu: float, t) -> np.ndarray:
         + np.log(special.kve(np.abs(nu - k), z))
         - z
     )
-    return special.logsumexp(log_terms, axis=0).reshape(t.shape)
+    log_sf = special.logsumexp(log_terms, axis=0)
+    return np.where(positive, log_sf, 0.0).reshape(t.shape)
 
 
 def _isf_from_log_sf(log_sf, alpha):
@@ -105,13 +108,21 @@ def true_log_density(clutter: Clutter, x: np.ndarray) -> np.ndarray:
     if clutter.nu is None:
         return base - energy
     nu = clutter.nu
-    z = 2.0 * np.sqrt(nu * energy)
-    return (
+    positive = energy > 0
+    safe = np.where(positive, energy, 1.0)
+    z = 2.0 * np.sqrt(nu * safe)
+    log_f = (
         base
         + np.log(2.0)
         + nu * np.log(nu)
         - special.gammaln(nu)
-        + 0.5 * (nu - d) * (np.log(energy) - np.log(nu))
+        + 0.5 * (nu - d) * (np.log(safe) - np.log(nu))
         + np.log(special.kve(abs(nu - d), z))
         - z
     )
+    # The density at the origin is finite only for nu > d.
+    at_origin = np.inf
+    if nu > d:
+        at_origin = base + d * np.log(nu)
+        at_origin += special.gammaln(nu - d) - special.gammaln(nu)
+    return np.where(positive, log_f, at_origin)
