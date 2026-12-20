@@ -114,8 +114,8 @@ def shifted_models(clutter) -> dict:
     return models
 
 
-def scene_auroc(clutter, cov_hat, nu_hat, net, args, rng) -> dict:
-    """AUROC of the KS distance of a scene to the reference law of each detector."""
+def scene_auroc(clutter, cov_hat, nu_hat, net, args, rng) -> tuple[dict, dict]:
+    """AUROC of the scene KS distance for each shift, and the nominal median."""
     d = clutter.d
 
     def gamma_cdf(v):
@@ -147,7 +147,7 @@ def scene_auroc(clutter, cov_hat, nu_hat, net, args, rng) -> dict:
     for label, model in shifted_models(clutter).items():
         shifted = ks_scores(model)
         out[label] = {k: auroc(nominal[k], shifted[k]) for k in cdf}
-    return out
+    return out, {k: float(np.median(v)) for k, v in nominal.items()}
 
 
 def main(argv=None) -> None:
@@ -187,12 +187,15 @@ def main(argv=None) -> None:
                 rng = np.random.default_rng(key)
                 rngs = {"target": rng, "ridge": np.random.default_rng(key + [1])}
                 cov_hat, nu_hat = state["cov"], state.get("nu_hat")
+                patch = patch_auroc(clutter, cov_hat, net, args, rngs)
+                scene, nominal_ks = scene_auroc(
+                    clutter, cov_hat, nu_hat, net, args, rng
+                )
                 records.append(
                     {"model": model, "d": args.d, "n_train": n, "seed": seed}
                     | {"step": args.step, "n_windows": args.n_windows}
                     | {"n_scenes": args.n_scenes}
-                    | {"patch": patch_auroc(clutter, cov_hat, net, args, rngs)}
-                    | {"scene": scene_auroc(clutter, cov_hat, nu_hat, net, args, rng)}
+                    | {"patch": patch, "scene": scene, "nominal_ks": nominal_ks}
                     | {"seconds": round(time.time() - start, 1)}
                 )
                 print(model, n, seed, records[-1]["seconds"], "s", flush=True)

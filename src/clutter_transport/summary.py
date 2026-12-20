@@ -351,6 +351,28 @@ def shift_rows(records: list[dict]) -> list[dict]:
     return rows
 
 
+def nominal_ks_rows(records: list[dict]) -> list[dict]:
+    """Per model, size and detector: E4 nominal-scene KS distance over seeds."""
+    groups = defaultdict(list)
+    for r in records:
+        for det, value in r.get("nominal_ks", {}).items():
+            groups[(r["model"], r["n_train"], det)].append(value)
+    return [
+        {
+            "model": model,
+            "n_train": n_train,
+            "detector": det,
+            "n_seeds": len(vals),
+            "ks_mean": float(np.mean(vals)),
+            "ks_min": float(np.min(vals)),
+            "ks_max": float(np.max(vals)),
+        }
+        for (model, n_train, det), vals in sorted(
+            groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1:])
+        )
+    ]
+
+
 def density_rows(records: list[dict], step: int) -> tuple[list[dict], list[dict]]:
     """KL estimate of the flow density over seeds, and calibration of its statistics."""
     subset = [r for r in records if r["step"] == step]

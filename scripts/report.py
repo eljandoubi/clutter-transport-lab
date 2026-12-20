@@ -21,6 +21,7 @@ from clutter_transport.summary import (
     false_alarm_rows,
     loss_error_correlation,
     loss_error_points,
+    nominal_ks_rows,
     paired_rows,
     pilot_rows,
     power_gap_rows,
@@ -364,6 +365,11 @@ def case_order(case: tuple[str, str]) -> tuple:
 def e4_tables(data: dict, out: Path) -> list[str]:
     rows = shift_rows(data["records"])
     write_csv(out / "e4_shift.csv", rows)
+    nominal_rows = nominal_ks_rows(data["records"])
+    write_csv(out / "e4_nominal_ks.csv", nominal_rows)
+    nominal = {
+        (r["model"], r["n_train"], r["detector"]): r["ks_mean"] for r in nominal_rows
+    }
     text = []
     for model in MODEL_ORDER:
         for n_train in sorted({r["n_train"] for r in rows if r["model"] == model}):
@@ -377,8 +383,13 @@ def e4_tables(data: dict, out: Path) -> list[str]:
                 values = [
                     f"{cells[c]['auroc_mean']:.3f}" if c in cells else "" for c in cases
                 ]
+                if nominal:
+                    ks = nominal.get((model, n_train, det))
+                    values.append("" if ks is None else f"{ks:.3f}")
                 table.append([det] + values)
             header = ["detector"] + [f"{kind}: {case}" for kind, case in cases]
+            if nominal:
+                header.append("scene: nominal KS")
             title = f"E4 {model} n_train={n_train}: AUROC"
             text.append(f"{title}\n\n{md_table(header, table)}")
     return text

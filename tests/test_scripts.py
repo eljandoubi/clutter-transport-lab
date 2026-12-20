@@ -175,6 +175,9 @@ def test_e4_quick_scores_patches_and_scene_shifts(dirs):
     assert set(k2["scene"]["rho_0.7"]) == set(scene) | {"plugin_compound"}
     values = [v for by_det in gauss["scene"].values() for v in by_det.values()]
     assert all(0.0 <= v <= 1.0 for v in values)
+    assert set(gauss["nominal_ks"]) == set(scene)
+    assert set(k2["nominal_ks"]) == set(k2["scene"]["rho_0.7"])
+    assert all(0.0 < v < 1.0 for v in k2["nominal_ks"].values())
 
 
 def test_e4_compound_plugin_equals_the_oracle_when_its_parameters_are_exact():
@@ -182,10 +185,13 @@ def test_e4_compound_plugin_equals_the_oracle_when_its_parameters_are_exact():
     net = VelocityNet(8, hidden=16, layers=2)
     args = argparse.Namespace(n_scenes=40, rk_steps=1)
     rng = np.random.default_rng(0)
-    out = e4_shift.scene_auroc(clutter, clutter.covariance, 2.0, net, args, rng)
+    out, nominal = e4_shift.scene_auroc(
+        clutter, clutter.covariance, 2.0, net, args, rng
+    )
     assert set(out) == {"rho_0.7", "rho_0.9", "texture_gauss", "texture_k05"}
     for scores in out.values():
         assert scores["plugin_compound"] == pytest.approx(scores["oracle_energy"])
+    assert nominal["plugin_compound"] == pytest.approx(nominal["oracle_energy"])
     assert any(
         s["plugin_gauss"] != pytest.approx(s["oracle_energy"]) for s in out.values()
     )
@@ -230,6 +236,7 @@ def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
     titles = ("E1 measured", "E1 integration check", "E2 k2", "E3 k05", "E4 gauss")
     for title in titles + ("E5 density error", "E6 gauss"):
         assert title in printed
+    assert "scene: nominal KS" in printed
     assert "E5 log-density against the RK4 step count" in printed
     assert "E2 checkpoint of the lowest validation loss" in printed
     assert "E1 learned minus plug-in" in printed
@@ -239,6 +246,7 @@ def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
     names = ("e1_calibration", "e2_budget", "e3_power", "e4_shift", "e5_density")
     for name in names + ("e6_ablation", "e3_false_alarm"):
         assert (tables / f"{name}.csv").stat().st_size > 0
+    assert (tables / "e4_nominal_ks.csv").stat().st_size > 0
     with (tables / "e2_selected.csv").open() as f:
         selected = list(csv.DictReader(f))
     assert {"level", "ratio_mean", "covered", "selected_steps"} <= set(selected[0])

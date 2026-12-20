@@ -8,6 +8,7 @@ from clutter_transport.summary import (
     false_alarm_rows,
     log_ratio,
     loss_error_correlation,
+    nominal_ks_rows,
     paired_rows,
     pilot_rows,
     power_gap_rows,
@@ -215,6 +216,18 @@ def test_shift_rows_summarise_over_seeds():
         got[("scene", "b")]["auroc_min"] == 0.7
         and got[("scene", "b")]["auroc_max"] == 0.9
     )
+
+
+def test_nominal_ks_rows_average_the_scene_distance_over_seeds():
+    records = [
+        {"model": "k2", "n_train": 100, "nominal_ks": {"learned_energy": v}}
+        for v in (0.10, 0.14)
+    ]
+    records.append({"model": "k2", "n_train": 100})
+    (row,) = nominal_ks_rows(records)
+    assert row["detector"] == "learned_energy" and row["n_seeds"] == 2
+    assert math.isclose(row["ks_mean"], 0.12)
+    assert row["ks_min"] == 0.10 and row["ks_max"] == 0.14
 
 
 def test_density_rows_group_by_model_and_size():
