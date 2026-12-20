@@ -95,3 +95,23 @@ def energy_pd_gaussian(d: int, snr: float, eta):
 def matched_filter_pd_gaussian(snr: float, eta):
     """Pd of the matched filter for a target of output SNR, Gaussian clutter."""
     return stats.ncx2.sf(2.0 * np.asarray(eta, dtype=float), 2, 2.0 * snr)
+
+
+def true_log_density(clutter: Clutter, x: np.ndarray) -> np.ndarray:
+    """Exact log-density of the clutter model at each row of x, per complex vector."""
+    d = clutter.d
+    energy = clutter.energy(x)
+    base = -d * np.log(np.pi) - np.linalg.slogdet(clutter.covariance)[1]
+    if clutter.nu is None:
+        return base - energy
+    nu = clutter.nu
+    z = 2.0 * np.sqrt(nu * energy)
+    return (
+        base
+        + np.log(2.0)
+        + nu * np.log(nu)
+        - special.gammaln(nu)
+        + 0.5 * (nu - d) * (np.log(energy) - np.log(nu))
+        + np.log(special.kve(abs(nu - d), z))
+        - z
+    )

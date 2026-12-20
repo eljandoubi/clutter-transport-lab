@@ -13,6 +13,7 @@ from clutter_transport.references import (
     nmf_isf,
     nmf_sf,
     plugin_expected_pfa,
+    true_log_density,
 )
 from clutter_transport.stats import clopper_pearson
 
@@ -158,3 +159,40 @@ def test_target_detection_laws_match_monte_carlo_in_gaussian_clutter():
         assert_rate_matches(
             int(np.sum(energy > thr_e)), n, float(energy_pd_gaussian(4, snr, thr_e))
         )
+
+
+def test_gaussian_log_density_hand_values():
+    x = np.array([[0.0 + 0j], [1.0 + 1j]])
+    expected = [-np.log(np.pi), -np.log(np.pi) - 2.0]
+    np.testing.assert_allclose(true_log_density(Clutter(1), x), expected)
+
+
+@pytest.mark.parametrize("nu", [0.5, 2.0])
+def test_compound_log_density_matches_quadrature_over_the_texture(nu):
+    clutter = Clutter(3, rho=0.5, nu=nu)
+    x = clutter.sample(4, np.random.default_rng(40))
+    logdet = np.linalg.slogdet(clutter.covariance)[1]
+
+    def mixture(t):
+        def integrand(tau):
+            return tau**-3 * np.exp(-t / tau) * stats.gamma.pdf(tau, nu, scale=1 / nu)
+
+        return integrate.quad(integrand, 0, np.inf, epsabs=0, epsrel=1e-10, limit=500)[
+            0
+        ]
+
+    expected = [
+        np.log(mixture(t)) - 3 * np.log(np.pi) - logdet for t in clutter.energy(x)
+    ]
+    np.testing.assert_allclose(true_log_density(clutter, x), expected, rtol=1e-8)
+
+
+def test_compound_density_integrates_to_one_in_one_dimension():
+    clutter = Clutter(1, nu=2.0)
+
+    def radial(t):
+        x = np.array([[np.sqrt(t) + 0j]])
+        return np.pi * np.exp(true_log_density(clutter, x))[0]
+
+    total, _ = integrate.quad(radial, 0, np.inf, epsabs=1e-10, limit=200)
+    assert abs(total - 1.0) < 1e-6
