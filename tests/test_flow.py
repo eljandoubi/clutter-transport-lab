@@ -3,15 +3,21 @@ import math
 import numpy as np
 import pytest
 import torch
+from scipy.linalg import expm
 
 from clutter_transport.flow import (
     REF_VARIANCE,
     VelocityNet,
     gaussian_optimal_loss,
     heldout_fm_loss,
+    integrate,
     load_net,
+    log_density,
+    reference_log_density,
     reorder_by_optimal_assignment,
     save_net,
+    to_data,
+    to_reference,
     train_flow,
 )
 
@@ -32,6 +38,38 @@ def gaussian_1d_flow():
     data = np.random.default_rng(0).normal(M, S1, size=(20_000, 1)).astype(np.float32)
     net, _ = train_flow(data, 1500, hidden=64, batch=512, seed=0)
     return net, torch.from_numpy(data)
+
+
+def test_rk4_is_fourth_order_on_the_decay_equation():
+    x0 = torch.ones(1, 1, dtype=torch.float64)
+
+    def decay(x, t):
+        return -x
+
+    err = {
+        k: abs(integrate(decay, x0, 0.0, 1.0, k).item() - math.exp(-1.0))
+        for k in (4, 8)
+    }
+    assert err[8] < 1e-5
+    assert 12 < err[4] / err[8] < 20
+
+
+def test_rk4_backward_in_time_grows_the_solution():
+    x0 = torch.ones(1, 1, dtype=torch.float64)
+    out = integrate(lambda x, t: -x, x0, 1.0, 0.0, 16)
+    assert abs(out.item() - math.e) < 1e-6
+
+
+def test_rk4_of_the_closed_form_field_gives_the_exact_gaussian_map():
+    z = torch.linspace(-2, 2, 9, dtype=torch.float64)[:, None]
+    exact = M + (S1 / S0) * z
+    forward, backward = {}, {}
+    for k in (4, 8, 16):
+        forward[k] = (to_data(gaussian_field, z, k) - exact).abs().max()
+        backward[k] = (to_reference(gaussian_field, exact, k) - z).abs().max()
+    assert forward[16] < 3e-6 and backward[16] < 3e-6
+    assert forward[4] > forward[8] > forward[16]
+    assert backward[4] > backward[8] > backward[16]
 
 
 def test_gaussian_optimal_loss_matches_monte_carlo_of_the_closed_form_field():
@@ -72,6 +110,44 @@ def test_trained_flow_reaches_the_optimal_heldout_loss(gaussian_1d_flow):
     best = gaussian_optimal_loss(np.array([[S1**2]]))
     got = heldout_fm_loss(net, fresh, seed=1)
     assert 0.97 * best < got < 1.03 * best
+
+
+def test_trained_flow_maps_reference_noise_to_the_data_law(gaussian_1d_flow):
+    net, _ = gaussian_1d_flow
+    z = torch.randn(100_000, 1, generator=torch.Generator().manual_seed(2)) * S0
+    x = to_data(net, z, 16)
+    assert abs(x.mean().item() - M) < 0.01
+    assert abs(x.std().item() - S1) < 0.01
+    assert (to_reference(net, x, 16) - z).abs().max() < 1e-3
+
+
+def test_exact_log_density_matches_the_gaussian_density_in_one_dimension():
+    x = torch.linspace(-0.5, 2.5, 13, dtype=torch.float64)[:, None]
+    got = log_density(gaussian_field, x, 16)
+    expected = -0.5 * math.log(2 * math.pi * S1**2) - (x[:, 0] - M) ** 2 / (2 * S1**2)
+    np.testing.assert_allclose(got, expected, atol=1e-5)
+
+
+def test_exact_and_hutchinson_trace_on_a_linear_field():
+    a = np.array([[0.3, 0.2], [-0.1, -0.5]])
+    a_t = torch.tensor(a, dtype=torch.float64)
+
+    def field(x, t):
+        return x @ a_t.T
+
+    x = torch.randn(
+        20_000, 2, dtype=torch.float64, generator=torch.Generator().manual_seed(3)
+    )
+    z = x @ torch.tensor(expm(-a), dtype=torch.float64).T
+    expected = reference_log_density(z) - np.trace(a)
+    exact = log_density(field, x, 16)
+    np.testing.assert_allclose(exact, expected, atol=1e-6)
+    hutch = log_density(
+        field, x, 16, n_probes=1, generator=torch.Generator().manual_seed(4)
+    )
+    diff = hutch - exact
+    assert diff.abs().max() <= abs(a[0, 1] + a[1, 0]) * 1.0001
+    assert abs(diff.mean().item()) < 0.005
 
 
 def test_optimal_assignment_is_monotone_in_one_dimension():

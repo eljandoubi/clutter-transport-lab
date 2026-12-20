@@ -154,3 +154,95 @@ def gaussian_optimal_loss(cov: np.ndarray, nodes: int = 64) -> float:
         explained = np.trace(cross @ np.linalg.solve(cov_t, cross.T))
         total += w * (np.trace(c0 + cov) - explained)
     return float(total)
+
+
+def _stage_time(value: float, like: torch.Tensor) -> torch.Tensor:
+    return torch.tensor(value, dtype=like.dtype)
+
+
+@torch.no_grad()
+def integrate(
+    field: Field, x: torch.Tensor, t_start: float, t_end: float, steps: int
+) -> torch.Tensor:
+    """Fixed-step RK4 for dx/dt = field(x, t) from t_start to t_end."""
+    h = (t_end - t_start) / steps
+    t = t_start
+    for _ in range(steps):
+        k1 = field(x, _stage_time(t, x))
+        k2 = field(x + 0.5 * h * k1, _stage_time(t + 0.5 * h, x))
+        k3 = field(x + 0.5 * h * k2, _stage_time(t + 0.5 * h, x))
+        k4 = field(x + h * k3, _stage_time(t + h, x))
+        x = x + (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        t += h
+    return x
+
+
+def to_reference(field: Field, x: torch.Tensor, steps: int) -> torch.Tensor:
+    """Map data to the reference space by integrating from t = 1 to t = 0."""
+    return integrate(field, x, 1.0, 0.0, steps)
+
+
+def to_data(field: Field, z: torch.Tensor, steps: int) -> torch.Tensor:
+    """Map reference samples to data space by integrating from t = 0 to t = 1."""
+    return integrate(field, z, 0.0, 1.0, steps)
+
+
+def reference_log_density(z: torch.Tensor) -> torch.Tensor:
+    """Log-density of N(0, REF_VARIANCE I) at each row of z."""
+    dim = z.shape[1]
+    return -0.5 * dim * math.log(2 * math.pi * REF_VARIANCE) - z.pow(2).sum(1) / (
+        2 * REF_VARIANCE
+    )
+
+
+def _velocity_and_divergence(
+    field: Field, x: torch.Tensor, t: torch.Tensor, probes: list[torch.Tensor] | None
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Velocity and divergence at (x, t); no probes means the exact trace."""
+    with torch.enable_grad():
+        x = x.detach().requires_grad_(True)
+        v = field(x, t)
+        div = torch.zeros(x.shape[0], dtype=x.dtype)
+        if probes is None:
+            for i in range(x.shape[1]):
+                (g,) = torch.autograd.grad(v[:, i].sum(), x, retain_graph=True)
+                div = div + g[:, i]
+        else:
+            for e in probes:
+                (g,) = torch.autograd.grad((v * e).sum(), x, retain_graph=True)
+                div = div + (g * e).sum(dim=1) / len(probes)
+    return v.detach(), div.detach()
+
+
+def log_density(
+    field: Field,
+    x: torch.Tensor,
+    steps: int,
+    n_probes: int | None = None,
+    generator: torch.Generator | None = None,
+) -> torch.Tensor:
+    """Model log-density at x; exact trace if n_probes is None, else Hutchinson."""
+    probes = None
+    if n_probes is not None:
+        probes = [
+            2.0 * torch.randint(0, 2, x.shape, generator=generator).to(x.dtype) - 1.0
+            for _ in range(n_probes)
+        ]
+    h = -1.0 / steps
+    t = 1.0
+    acc = torch.zeros(x.shape[0], dtype=x.dtype)
+    for _ in range(steps):
+        k1, d1 = _velocity_and_divergence(field, x, _stage_time(t, x), probes)
+        k2, d2 = _velocity_and_divergence(
+            field, x + 0.5 * h * k1, _stage_time(t + 0.5 * h, x), probes
+        )
+        k3, d3 = _velocity_and_divergence(
+            field, x + 0.5 * h * k2, _stage_time(t + 0.5 * h, x), probes
+        )
+        k4, d4 = _velocity_and_divergence(
+            field, x + h * k3, _stage_time(t + h, x), probes
+        )
+        x = x + (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        acc = acc + (h / 6.0) * (d1 + 2.0 * d2 + 2.0 * d3 + d4)
+        t += h
+    return reference_log_density(x) + acc
