@@ -15,7 +15,7 @@ from .flow import save_net, train_flow
 TEXTURES = {"gauss": None, "k2": 2.0, "k05": 0.5}
 MODEL_CODE = {"gauss": 0, "k2": 1, "k05": 2}
 RHO = 0.8
-STREAM_BASE = {"test": 10_000, "validation": 20_000}
+STREAM_BASE = {"test": 10_000, "validation": 20_000, "target": 30_000, "scene": 40_000}
 
 
 def make_clutter(name: str, d: int, rho: float = RHO) -> Clutter:

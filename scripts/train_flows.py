@@ -8,6 +8,7 @@ import sys
 from clutter_transport.cli import (
     csv_ints,
     csv_strings,
+    describe_options,
     machine_state,
     setup_threads,
     write_json,
@@ -25,10 +26,10 @@ def main(argv=None) -> None:
     p.add_argument("--d", type=int, default=8)
     p.add_argument("--n-train", default="1000,10000,100000")
     p.add_argument("--seeds", default="0,1,2,3,4")
-    p.add_argument("--steps", default="250,500,1000,2000,4000,8000,16000")
+    p.add_argument("--steps", default="250,500,1000,2000,4000,8000,16000,32000")
     p.add_argument("--hidden", type=int, default=128)
     p.add_argument("--batch", type=int, default=512)
-    p.add_argument("--lr", type=float, default=1e-3)
+    p.add_argument("--lr", type=float, default=0.002)
     p.add_argument("--coupling", default="independent")
     p.add_argument("--quick", action="store_true", help="tiny sizes for CI")
     args = p.parse_args(argv)
@@ -64,7 +65,7 @@ def main(argv=None) -> None:
                     }
                 )
                 print(model, n, seed, info["seconds"], "s", flush=True)
-    meta = {"options": vars(args), **machine_state()}
+    meta = {"options": describe_options(args), **machine_state()}
     write_json(f"{args.out}/train_summary.json", {"meta": meta, "runs": summary})
 
 

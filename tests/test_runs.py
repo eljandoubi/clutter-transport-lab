@@ -35,9 +35,9 @@ def test_hold_out_streams_are_distinct_per_model_dimension_and_kind():
         stream_seed(make_clutter(m, d), kind)
         for m in ("gauss", "k2", "k05")
         for d in (8, 16)
-        for kind in ("test", "validation")
+        for kind in ("test", "validation", "target", "scene")
     }
-    assert len(seeds) == 12
+    assert len(seeds) == 24
 
 
 def test_hold_out_prefix_of_full_chunks_is_shared():

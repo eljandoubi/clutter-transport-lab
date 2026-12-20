@@ -34,6 +34,11 @@ def machine_state() -> dict:
     return {"load_average_1min": round(os.getloadavg()[0], 2)}
 
 
+def describe_options(args) -> dict:
+    """Parsed command-line options for the result files, without folder paths."""
+    return {k: v for k, v in vars(args).items() if k not in ("runs_dir", "out")}
+
+
 def write_json(path: str | Path, payload) -> Path:
     """Write a JSON file, creating the folder, and print its path."""
     path = Path(path)

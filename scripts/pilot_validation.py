@@ -14,6 +14,7 @@ from clutter_transport.cli import (
     csv_floats,
     csv_ints,
     csv_strings,
+    describe_options,
     machine_state,
     setup_threads,
     write_json,
@@ -102,7 +103,7 @@ def main(argv=None) -> None:
                         clutter, n, lr, hidden, csv_ints(args.steps), args, val_x
                     )
                     print(model, n, lr, hidden, round(time.time() - start, 1), "s")
-    meta = {"options": vars(args), "levels": LEVELS, "seed": PILOT_SEED}
+    meta = {"options": describe_options(args), "levels": LEVELS, "seed": PILOT_SEED}
     write_json(
         f"{args.out}/pilot_validation.json",
         {"meta": {**meta, **machine_state()}, "rows": rows},
