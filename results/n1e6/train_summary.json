@@ -1,0 +1,67 @@
+{
+ "meta": {
+  "options": {
+   "models": "gauss,k2",
+   "d": 8,
+   "n_train": "1000000",
+   "seeds": "0,1,2",
+   "steps": "250,500,1000,2000,4000,8000,16000,32000",
+   "hidden": 128,
+   "batch": 512,
+   "lr": 0.002,
+   "coupling": "independent",
+   "quick": false
+  },
+  "load_average_1min": 4.04
+ },
+ "runs": [
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 1000000,
+   "seed": 0,
+   "seconds": 27.6,
+   "last_train_loss": 10.1212
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 1000000,
+   "seed": 1,
+   "seconds": 26.9,
+   "last_train_loss": 10.0561
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 1000000,
+   "seed": 2,
+   "seconds": 27.9,
+   "last_train_loss": 10.07367
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 1000000,
+   "seed": 0,
+   "seconds": 27.6,
+   "last_train_loss": 9.9068
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 1000000,
+   "seed": 1,
+   "seconds": 26.9,
+   "last_train_loss": 9.85681
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 1000000,
+   "seed": 2,
+   "seconds": 27.2,
+   "last_train_loss": 9.82699
+  }
+ ]
+}

@@ -1,0 +1,379 @@
+{
+ "meta": {
+  "options": {
+   "models": "gauss,k2,k05",
+   "d": 8,
+   "n_train": "1000,10000,100000",
+   "seeds": "0,1,2,3,4",
+   "steps": "250,500,1000,2000,4000,8000,16000,32000",
+   "hidden": 128,
+   "batch": 512,
+   "lr": 0.002,
+   "coupling": "independent",
+   "quick": false
+  },
+  "load_average_1min": 4.22
+ },
+ "runs": [
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 0,
+   "seconds": 27.2,
+   "last_train_loss": 9.23676
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 1,
+   "seconds": 32.2,
+   "last_train_loss": 9.29864
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 2,
+   "seconds": 31.2,
+   "last_train_loss": 9.28794
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 3,
+   "seconds": 27.5,
+   "last_train_loss": 9.2091
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 4,
+   "seconds": 26.9,
+   "last_train_loss": 9.40945
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 0,
+   "seconds": 26.6,
+   "last_train_loss": 10.09243
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 1,
+   "seconds": 26.7,
+   "last_train_loss": 10.04368
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 2,
+   "seconds": 27.3,
+   "last_train_loss": 10.10294
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 3,
+   "seconds": 26.9,
+   "last_train_loss": 10.06671
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 4,
+   "seconds": 27.8,
+   "last_train_loss": 10.05654
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 0,
+   "seconds": 27.8,
+   "last_train_loss": 10.13033
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 1,
+   "seconds": 27.4,
+   "last_train_loss": 10.10498
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 2,
+   "seconds": 27.6,
+   "last_train_loss": 10.07696
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 3,
+   "seconds": 26.7,
+   "last_train_loss": 10.04628
+  },
+  {
+   "model": "gauss",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 4,
+   "seconds": 27.1,
+   "last_train_loss": 10.08352
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 0,
+   "seconds": 26.8,
+   "last_train_loss": 8.80417
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 1,
+   "seconds": 27.6,
+   "last_train_loss": 9.10554
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 2,
+   "seconds": 27.3,
+   "last_train_loss": 9.00953
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 3,
+   "seconds": 26.3,
+   "last_train_loss": 8.86181
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 4,
+   "seconds": 26.8,
+   "last_train_loss": 8.81928
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 0,
+   "seconds": 27.9,
+   "last_train_loss": 9.82028
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 1,
+   "seconds": 27.0,
+   "last_train_loss": 9.83441
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 2,
+   "seconds": 26.2,
+   "last_train_loss": 9.87425
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 3,
+   "seconds": 26.8,
+   "last_train_loss": 9.76624
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 4,
+   "seconds": 26.7,
+   "last_train_loss": 9.78675
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 0,
+   "seconds": 28.7,
+   "last_train_loss": 9.86684
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 1,
+   "seconds": 27.2,
+   "last_train_loss": 9.88103
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 2,
+   "seconds": 26.9,
+   "last_train_loss": 9.84331
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 3,
+   "seconds": 27.1,
+   "last_train_loss": 9.83563
+  },
+  {
+   "model": "k2",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 4,
+   "seconds": 26.6,
+   "last_train_loss": 9.86649
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 0,
+   "seconds": 26.5,
+   "last_train_loss": 7.70704
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 1,
+   "seconds": 27.7,
+   "last_train_loss": 7.89181
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 2,
+   "seconds": 34.6,
+   "last_train_loss": 7.59694
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 3,
+   "seconds": 34.5,
+   "last_train_loss": 7.91025
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 1000,
+   "seed": 4,
+   "seconds": 25.9,
+   "last_train_loss": 7.56921
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 0,
+   "seconds": 26.5,
+   "last_train_loss": 8.81493
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 1,
+   "seconds": 27.4,
+   "last_train_loss": 8.77843
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 2,
+   "seconds": 35.5,
+   "last_train_loss": 8.99974
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 3,
+   "seconds": 29.8,
+   "last_train_loss": 8.6886
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 10000,
+   "seed": 4,
+   "seconds": 27.0,
+   "last_train_loss": 8.75944
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 0,
+   "seconds": 28.3,
+   "last_train_loss": 8.78879
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 1,
+   "seconds": 27.5,
+   "last_train_loss": 8.753
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 2,
+   "seconds": 27.2,
+   "last_train_loss": 8.83609
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 3,
+   "seconds": 26.8,
+   "last_train_loss": 8.78171
+  },
+  {
+   "model": "k05",
+   "d": 8,
+   "n_train": 100000,
+   "seed": 4,
+   "seconds": 27.1,
+   "last_train_loss": 8.83047
+  }
+ ]
+}

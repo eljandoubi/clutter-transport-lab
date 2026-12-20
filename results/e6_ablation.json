@@ -1,0 +1,1071 @@
+{
+ "meta": {
+  "options": {
+   "models": "gauss,k2",
+   "d": 8,
+   "n_train": 10000,
+   "seeds": "0,1,2",
+   "step": 8000,
+   "n_test": 200000,
+   "n_loss": 50000,
+   "rk_steps": 8,
+   "quick": false
+  },
+  "levels": [
+   0.1,
+   0.01,
+   0.001,
+   0.0001
+  ],
+  "variants": {
+   "main": {
+    "tag": "",
+    "hidden": 128,
+    "batch": 512,
+    "coupling": "independent"
+   },
+   "independent_b256": {
+    "tag": "_ind256",
+    "hidden": 128,
+    "batch": 256,
+    "coupling": "independent"
+   },
+   "ot_b256": {
+    "tag": "_ot256",
+    "hidden": 128,
+    "batch": 256,
+    "coupling": "ot"
+   },
+   "width_256": {
+    "tag": "_w256",
+    "hidden": 256,
+    "batch": 512,
+    "coupling": "independent"
+   }
+  },
+  "lr": 0.002,
+  "load_average_1min": 3.83
+ },
+ "records": [
+  {
+   "variant": "main",
+   "model": "gauss",
+   "d": 8,
+   "seed": 0,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    20163,
+    1938,
+    195,
+    13
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     23314,
+     3127,
+     496,
+     68
+    ]
+   },
+   "fm_loss": 10.066559791564941,
+   "seconds": 1.8
+  },
+  {
+   "variant": "main",
+   "model": "gauss",
+   "d": 8,
+   "seed": 1,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    20970,
+    2097,
+    217,
+    16
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     22646,
+     2685,
+     354,
+     52
+    ]
+   },
+   "fm_loss": 10.065320014953613,
+   "seconds": 1.9
+  },
+  {
+   "variant": "main",
+   "model": "gauss",
+   "d": 8,
+   "seed": 2,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    19909,
+    1926,
+    191,
+    14
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     22498,
+     2720,
+     354,
+     53
+    ]
+   },
+   "fm_loss": 10.06488037109375,
+   "seconds": 2.1
+  },
+  {
+   "variant": "independent_b256",
+   "model": "gauss",
+   "d": 8,
+   "seed": 0,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    20163,
+    1938,
+    195,
+    13
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     23097,
+     3009,
+     468,
+     66
+    ]
+   },
+   "fm_loss": 10.070816993713379,
+   "seconds": 7.4
+  },
+  {
+   "variant": "independent_b256",
+   "model": "gauss",
+   "d": 8,
+   "seed": 1,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    20970,
+    2097,
+    217,
+    16
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     22672,
+     2623,
+     328,
+     42
+    ]
+   },
+   "fm_loss": 10.069546699523926,
+   "seconds": 6.7
+  },
+  {
+   "variant": "independent_b256",
+   "model": "gauss",
+   "d": 8,
+   "seed": 2,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    19909,
+    1926,
+    191,
+    14
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     22146,
+     2615,
+     345,
+     54
+    ]
+   },
+   "fm_loss": 10.070204734802246,
+   "seconds": 6.6
+  },
+  {
+   "variant": "ot_b256",
+   "model": "gauss",
+   "d": 8,
+   "seed": 0,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    20163,
+    1938,
+    195,
+    13
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     25845,
+     5242,
+     1342,
+     402
+    ]
+   },
+   "fm_loss": 11.606802940368652,
+   "seconds": 35.8
+  },
+  {
+   "variant": "ot_b256",
+   "model": "gauss",
+   "d": 8,
+   "seed": 1,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    20970,
+    2097,
+    217,
+    16
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     25686,
+     4801,
+     1144,
+     315
+    ]
+   },
+   "fm_loss": 11.609464645385742,
+   "seconds": 36.2
+  },
+  {
+   "variant": "ot_b256",
+   "model": "gauss",
+   "d": 8,
+   "seed": 2,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    19909,
+    1926,
+    191,
+    14
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     24320,
+     4382,
+     925,
+     239
+    ]
+   },
+   "fm_loss": 11.610458374023438,
+   "seconds": 36.5
+  },
+  {
+   "variant": "width_256",
+   "model": "gauss",
+   "d": 8,
+   "seed": 0,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    20163,
+    1938,
+    195,
+    13
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     23321,
+     3408,
+     604,
+     125
+    ]
+   },
+   "fm_loss": 10.06944465637207,
+   "seconds": 13.7
+  },
+  {
+   "variant": "width_256",
+   "model": "gauss",
+   "d": 8,
+   "seed": 1,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    20970,
+    2097,
+    217,
+    16
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     22996,
+     3044,
+     503,
+     100
+    ]
+   },
+   "fm_loss": 10.067121505737305,
+   "seconds": 14.4
+  },
+  {
+   "variant": "width_256",
+   "model": "gauss",
+   "d": 8,
+   "seed": 2,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": null,
+   "oracle": [
+    20212,
+    1950,
+    187,
+    14
+   ],
+   "plugin_gauss": [
+    19909,
+    1926,
+    191,
+    14
+   ],
+   "plugin_compound": null,
+   "learned": {
+    "8000": [
+     21742,
+     2793,
+     424,
+     63
+    ]
+   },
+   "fm_loss": 10.067010879516602,
+   "seconds": 16.3
+  },
+  {
+   "variant": "main",
+   "model": "k2",
+   "d": 8,
+   "seed": 0,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 1.9515550542231355,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    41871,
+    21417,
+    12193,
+    7271
+   ],
+   "plugin_compound": [
+    19910,
+    1919,
+    186,
+    20
+   ],
+   "learned": {
+    "8000": [
+     26825,
+     3987,
+     535,
+     71
+    ]
+   },
+   "fm_loss": 9.837869644165039,
+   "seconds": 1.9
+  },
+  {
+   "variant": "main",
+   "model": "k2",
+   "d": 8,
+   "seed": 1,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 1.9557033576239042,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    41466,
+    21138,
+    11965,
+    7104
+   ],
+   "plugin_compound": [
+    19654,
+    1886,
+    185,
+    19
+   ],
+   "learned": {
+    "8000": [
+     26705,
+     3155,
+     307,
+     37
+    ]
+   },
+   "fm_loss": 9.840421676635742,
+   "seconds": 2.1
+  },
+  {
+   "variant": "main",
+   "model": "k2",
+   "d": 8,
+   "seed": 2,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 2.027089375390489,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    40548,
+    20528,
+    11569,
+    6819
+   ],
+   "plugin_compound": [
+    19423,
+    1887,
+    187,
+    21
+   ],
+   "learned": {
+    "8000": [
+     25468,
+     3531,
+     479,
+     65
+    ]
+   },
+   "fm_loss": 9.838386535644531,
+   "seconds": 2.3
+  },
+  {
+   "variant": "independent_b256",
+   "model": "k2",
+   "d": 8,
+   "seed": 0,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 1.9515550542231355,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    41871,
+    21417,
+    12193,
+    7271
+   ],
+   "plugin_compound": [
+    19910,
+    1919,
+    186,
+    20
+   ],
+   "learned": {
+    "8000": [
+     26687,
+     3889,
+     560,
+     83
+    ]
+   },
+   "fm_loss": 9.84757137298584,
+   "seconds": 7.0
+  },
+  {
+   "variant": "independent_b256",
+   "model": "k2",
+   "d": 8,
+   "seed": 1,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 1.9557033576239042,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    41466,
+    21138,
+    11965,
+    7104
+   ],
+   "plugin_compound": [
+    19654,
+    1886,
+    185,
+    19
+   ],
+   "learned": {
+    "8000": [
+     27596,
+     3573,
+     422,
+     50
+    ]
+   },
+   "fm_loss": 9.851289749145508,
+   "seconds": 6.7
+  },
+  {
+   "variant": "independent_b256",
+   "model": "k2",
+   "d": 8,
+   "seed": 2,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 2.027089375390489,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    40548,
+    20528,
+    11569,
+    6819
+   ],
+   "plugin_compound": [
+    19423,
+    1887,
+    187,
+    21
+   ],
+   "learned": {
+    "8000": [
+     26098,
+     4066,
+     650,
+     110
+    ]
+   },
+   "fm_loss": 9.84862995147705,
+   "seconds": 6.6
+  },
+  {
+   "variant": "ot_b256",
+   "model": "k2",
+   "d": 8,
+   "seed": 0,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 1.9515550542231355,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    41871,
+    21417,
+    12193,
+    7271
+   ],
+   "plugin_compound": [
+    19910,
+    1919,
+    186,
+    20
+   ],
+   "learned": {
+    "8000": [
+     25603,
+     4366,
+     756,
+     134
+    ]
+   },
+   "fm_loss": 11.370864868164062,
+   "seconds": 41.0
+  },
+  {
+   "variant": "ot_b256",
+   "model": "k2",
+   "d": 8,
+   "seed": 1,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 1.9557033576239042,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    41466,
+    21138,
+    11965,
+    7104
+   ],
+   "plugin_compound": [
+    19654,
+    1886,
+    185,
+    19
+   ],
+   "learned": {
+    "8000": [
+     25244,
+     3918,
+     568,
+     101
+    ]
+   },
+   "fm_loss": 11.364442825317383,
+   "seconds": 40.4
+  },
+  {
+   "variant": "ot_b256",
+   "model": "k2",
+   "d": 8,
+   "seed": 2,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 2.027089375390489,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    40548,
+    20528,
+    11569,
+    6819
+   ],
+   "plugin_compound": [
+    19423,
+    1887,
+    187,
+    21
+   ],
+   "learned": {
+    "8000": [
+     24769,
+     3993,
+     607,
+     87
+    ]
+   },
+   "fm_loss": 11.371698379516602,
+   "seconds": 40.6
+  },
+  {
+   "variant": "width_256",
+   "model": "k2",
+   "d": 8,
+   "seed": 0,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 1.9515550542231355,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    41871,
+    21417,
+    12193,
+    7271
+   ],
+   "plugin_compound": [
+    19910,
+    1919,
+    186,
+    20
+   ],
+   "learned": {
+    "8000": [
+     26785,
+     4890,
+     942,
+     190
+    ]
+   },
+   "fm_loss": 9.841121673583984,
+   "seconds": 13.7
+  },
+  {
+   "variant": "width_256",
+   "model": "k2",
+   "d": 8,
+   "seed": 1,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 1.9557033576239042,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    41466,
+    21138,
+    11965,
+    7104
+   ],
+   "plugin_compound": [
+    19654,
+    1886,
+    185,
+    19
+   ],
+   "learned": {
+    "8000": [
+     27396,
+     5108,
+     889,
+     180
+    ]
+   },
+   "fm_loss": 9.83732795715332,
+   "seconds": 13.8
+  },
+  {
+   "variant": "width_256",
+   "model": "k2",
+   "d": 8,
+   "seed": 2,
+   "n_train": 10000,
+   "step": 8000,
+   "levels": [
+    0.1,
+    0.01,
+    0.001,
+    0.0001
+   ],
+   "n_test": 200000,
+   "rk_steps": 8,
+   "nu_hat": 2.027089375390489,
+   "oracle": [
+    19953,
+    1958,
+    190,
+    21
+   ],
+   "plugin_gauss": [
+    40548,
+    20528,
+    11569,
+    6819
+   ],
+   "plugin_compound": [
+    19423,
+    1887,
+    187,
+    21
+   ],
+   "learned": {
+    "8000": [
+     25616,
+     4570,
+     846,
+     164
+    ]
+   },
+   "fm_loss": 9.839207649230957,
+   "seconds": 14.2
+  }
+ ]
+}
