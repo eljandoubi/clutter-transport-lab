@@ -75,10 +75,11 @@ class Clutter:
         return mahalanobis_energy(x, self.covariance)
 
     def chunks(self, n: int, seed: int, size: int = 100_000) -> Iterator[np.ndarray]:
-        """Yield a reproducible stream of n vectors in chunks of at most size."""
+        """First n vectors of the stream of a seed, in chunks of at most size."""
         for i, start in enumerate(range(0, n, size)):
             rng = np.random.default_rng([seed, i])
-            yield self.sample(min(size, n - start), rng)
+            # A full-size draw makes the stream the same whatever n is.
+            yield self.sample(size, rng)[: n - start]
 
 
 def inject_target(

@@ -40,12 +40,13 @@ def test_hold_out_streams_are_distinct_per_model_dimension_and_kind():
     assert len(seeds) == 24
 
 
-def test_hold_out_prefix_of_full_chunks_is_shared():
+def test_hold_out_is_a_prefix_of_every_longer_stream():
     c = Clutter(2)
-    short = holdout(c, 200_000, "test")
-    longer = holdout(c, 300_000, "test")
-    assert short.dtype == np.float32 and short.shape == (200_000, 4)
-    np.testing.assert_array_equal(short, longer[:200_000])
+    short = holdout(c, 20_000, "test")
+    longer = holdout(c, 150_000, "test")
+    assert short.dtype == np.float32 and short.shape == (20_000, 4)
+    np.testing.assert_array_equal(short, longer[:20_000])
+    np.testing.assert_array_equal(holdout(c, 1000, "test"), longer[:1000])
     assert not np.allclose(short[:1000], holdout(c, 1000, "validation"))
 
 

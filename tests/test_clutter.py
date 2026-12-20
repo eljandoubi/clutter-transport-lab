@@ -66,6 +66,27 @@ def test_stream_is_reproducible_and_has_the_requested_length():
     assert not np.allclose(a, c)
 
 
+def test_stream_prefix_is_shared_by_every_longer_stream():
+    clutter = Clutter(d=3, nu=2.0)
+    longest = np.concatenate(list(clutter.chunks(4100, seed=5, size=1000)))
+    for n in (1, 999, 1000, 1300, 3000):
+        short = np.concatenate(list(clutter.chunks(n, seed=5, size=1000)))
+        np.testing.assert_array_equal(short, longest[:n])
+
+
+def test_stream_never_reuses_a_draw_between_real_and_imaginary_parts():
+    clutter = Clutter(d=1)
+    short = np.concatenate(list(clutter.chunks(2500, seed=3, size=1000)))
+    longer = np.concatenate(list(clutter.chunks(10_000, seed=3, size=1000)))
+    assert np.intersect1d(short.imag, longer.real).size == 0
+    assert np.intersect1d(short.real, longer.imag).size == 0
+    n = len(longer)
+    cross = np.mean(longer.real * longer.imag)
+    assert abs(cross) < 5 * 0.5 / np.sqrt(n)
+    assert abs(np.var(longer.real) - 0.5) < 5 * 0.5 * np.sqrt(2.0 / n)
+    assert abs(np.var(longer.imag) - 0.5) < 5 * 0.5 * np.sqrt(2.0 / n)
+
+
 def test_injected_target_gives_the_requested_matched_filter_snr():
     d = 6
     clutter = Clutter(d=d, rho=0.7)
