@@ -176,85 +176,85 @@ The first figure plots the mean log10 ratio at 1e-3 against the steps, with a st
 
 Protocol: flows at 32,000 steps with training sizes 10,000 and 100,000, five seeds. Every detector gets its threshold from 400,000 clutter-only vectors at the measured false-alarm rate, so calibration error does not enter and the tables compare how well each statistic ranks targets above clutter. A target with a steering vector of Doppler $\omega$ and a uniform random phase (see Setup) is added to the same 50,000 clutter vectors at each SNR. The six Dopplers are 0 (the clutter ridge), 0.25, 0.5, 1, 2 and $\pi$ radians per cell. `oracle_mf` and `oracle_nmf` are coherent matched filters with the exact covariance, a reference for a detector that knows the steering vector. None of the three energy detectors uses a steering vector. The exact energy $x^H \Sigma^{-1} x$ depends on the target only through the output SNR, so its power is the same at every Doppler. So is the power of any monotone function of it, such as the squared norm of an exact map in Gaussian clutter. A difference between `learned_energy`, the squared norm in the reference space, and `oracle_energy` that changes with the Doppler therefore shows that the learned squared norm is not a function of the exact energy alone. Three tables give the detection probability at a measured false-alarm rate of 1e-3 for 100,000 training vectors at the clutter ridge. Their last columns give the partial area under the ROC curve up to a rate of 1e-2, divided by 1e-2, at 8 and 12 dB. Three more give the detection probability of `learned_energy` minus that of `oracle_energy` for every Doppler, with a 95 percent t interval over the five seeds. `results/tables/tables.md` and `results/tables/e3_power.csv` hold the other Dopplers, the other size and the plug-in detectors.
 
-**E3 gauss n_train=100000, Doppler 0.00: Pd at measured Pfa 0.001**
+**E3 gauss n_train=100000, Doppler 0.00: Pd at nominal rate 0.001**
 
 | detector | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB | pAUC at 8 dB | pAUC at 12 dB |
 |---|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.004 | 0.015 | 0.114 | 0.682 | 1.000 | 1.000 | 1.000 | 0.218 | 0.803 |
-| oracle_energy | 0.004 | 0.016 | 0.129 | 0.742 | 1.000 | 1.000 | 1.000 | 0.232 | 0.838 |
-| oracle_mf | 0.019 | 0.096 | 0.491 | 0.979 | 1.000 | 1.000 | 1.000 | 0.638 | 0.989 |
-| oracle_nmf | 0.010 | 0.039 | 0.216 | 0.769 | 0.999 | 1.000 | 1.000 | 0.396 | 0.885 |
-| plugin_energy | 0.004 | 0.016 | 0.130 | 0.743 | 1.000 | 1.000 | 1.000 | 0.232 | 0.838 |
+| learned_energy | 0.004 | 0.015 | 0.112 | 0.678 | 1.000 | 1.000 | 1.000 | 0.218 | 0.803 |
+| oracle_energy | 0.004 | 0.016 | 0.127 | 0.739 | 1.000 | 1.000 | 1.000 | 0.232 | 0.838 |
+| oracle_mf | 0.019 | 0.095 | 0.489 | 0.979 | 1.000 | 1.000 | 1.000 | 0.638 | 0.989 |
+| oracle_nmf | 0.009 | 0.036 | 0.206 | 0.754 | 0.999 | 1.000 | 1.000 | 0.395 | 0.883 |
+| plugin_energy | 0.004 | 0.016 | 0.127 | 0.739 | 1.000 | 1.000 | 1.000 | 0.232 | 0.838 |
 | plugin_mf | 0.019 | 0.096 | 0.490 | 0.979 | 1.000 | 1.000 | 1.000 | 0.638 | 0.989 |
-| plugin_nmf | 0.010 | 0.039 | 0.216 | 0.769 | 0.999 | 1.000 | 1.000 | 0.396 | 0.885 |
+| plugin_nmf | 0.009 | 0.036 | 0.206 | 0.754 | 0.999 | 1.000 | 1.000 | 0.395 | 0.883 |
 
-**E3 k2 n_train=100000, Doppler 0.00: Pd at measured Pfa 0.001**
-
-| detector | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB | pAUC at 8 dB | pAUC at 12 dB |
-|---|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.001 | 0.001 | 0.002 | 0.008 | 0.187 | 1.000 | 1.000 | 0.009 | 0.032 |
-| oracle_energy | 0.001 | 0.002 | 0.003 | 0.017 | 0.375 | 1.000 | 1.000 | 0.017 | 0.080 |
-| oracle_mf | 0.004 | 0.012 | 0.084 | 0.792 | 0.999 | 1.000 | 1.000 | 0.286 | 0.903 |
-| oracle_nmf | 0.040 | 0.141 | 0.390 | 0.754 | 0.968 | 0.999 | 1.000 | 0.531 | 0.847 |
-| plugin_energy | 0.001 | 0.002 | 0.003 | 0.017 | 0.372 | 1.000 | 1.000 | 0.017 | 0.079 |
-| plugin_mf | 0.004 | 0.012 | 0.085 | 0.794 | 0.999 | 1.000 | 1.000 | 0.285 | 0.903 |
-| plugin_nmf | 0.040 | 0.140 | 0.389 | 0.753 | 0.968 | 0.999 | 1.000 | 0.531 | 0.847 |
-
-**E3 k05 n_train=100000, Doppler 0.00: Pd at measured Pfa 0.001**
+**E3 k2 n_train=100000, Doppler 0.00: Pd at nominal rate 0.001**
 
 | detector | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB | pAUC at 8 dB | pAUC at 12 dB |
 |---|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.001 | 0.001 | 0.001 | 0.002 | 0.007 | 0.179 | 1.000 | 0.005 | 0.007 |
-| oracle_energy | 0.001 | 0.001 | 0.002 | 0.003 | 0.013 | 0.440 | 1.000 | 0.008 | 0.015 |
-| oracle_mf | 0.002 | 0.004 | 0.011 | 0.102 | 0.979 | 1.000 | 1.000 | 0.060 | 0.620 |
-| oracle_nmf | 0.260 | 0.398 | 0.579 | 0.777 | 0.929 | 0.991 | 1.000 | 0.654 | 0.836 |
-| plugin_energy | 0.001 | 0.001 | 0.002 | 0.003 | 0.013 | 0.450 | 1.000 | 0.008 | 0.015 |
-| plugin_mf | 0.002 | 0.004 | 0.011 | 0.102 | 0.979 | 1.000 | 1.000 | 0.060 | 0.620 |
-| plugin_nmf | 0.260 | 0.398 | 0.578 | 0.776 | 0.929 | 0.991 | 1.000 | 0.654 | 0.836 |
+| learned_energy | 0.001 | 0.001 | 0.002 | 0.008 | 0.186 | 1.000 | 1.000 | 0.009 | 0.031 |
+| oracle_energy | 0.001 | 0.002 | 0.003 | 0.017 | 0.370 | 1.000 | 1.000 | 0.017 | 0.078 |
+| oracle_mf | 0.004 | 0.012 | 0.086 | 0.796 | 0.999 | 1.000 | 1.000 | 0.287 | 0.906 |
+| oracle_nmf | 0.040 | 0.141 | 0.390 | 0.754 | 0.968 | 0.999 | 1.000 | 0.532 | 0.848 |
+| plugin_energy | 0.001 | 0.002 | 0.003 | 0.017 | 0.367 | 1.000 | 1.000 | 0.017 | 0.078 |
+| plugin_mf | 0.004 | 0.012 | 0.086 | 0.796 | 0.999 | 1.000 | 1.000 | 0.286 | 0.906 |
+| plugin_nmf | 0.040 | 0.141 | 0.390 | 0.754 | 0.968 | 0.999 | 1.000 | 0.532 | 0.848 |
 
-**E3 gauss n_train=100000: Pd of learned_energy minus oracle_energy at measured Pfa 0.001 (95 percent t interval)**
+**E3 k05 n_train=100000, Doppler 0.00: Pd at nominal rate 0.001**
 
-| Doppler | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB |
-|---|---|---|---|---|---|---|---|
-| 0.00 | -0.000 (-0.000 to -0.000) | -0.001 (-0.002 to +0.000) | -0.015 (-0.024 to -0.007) | -0.060 (-0.089 to -0.030) | -0.000 (-0.001 to -0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
-| 0.25 | -0.000 (-0.001 to -0.000) | -0.001 (-0.003 to +0.000) | -0.009 (-0.021 to +0.003) | -0.026 (-0.055 to +0.004) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
-| 0.50 | -0.000 (-0.000 to +0.000) | -0.001 (-0.002 to +0.000) | -0.007 (-0.016 to +0.002) | -0.016 (-0.037 to +0.004) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
-| 1.00 | +0.000 (-0.000 to +0.001) | +0.001 (+0.000 to +0.002) | +0.012 (+0.003 to +0.022) | +0.022 (+0.004 to +0.040) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
-| 2.00 | +0.000 (-0.000 to +0.000) | +0.000 (-0.001 to +0.001) | +0.004 (-0.005 to +0.014) | +0.005 (-0.014 to +0.024) | +0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
-| 3.14 | -0.000 (-0.000 to +0.000) | -0.000 (-0.002 to +0.001) | +0.002 (-0.009 to +0.012) | +0.007 (-0.016 to +0.029) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| detector | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB | pAUC at 8 dB | pAUC at 12 dB |
+|---|---|---|---|---|---|---|---|---|---|
+| learned_energy | 0.001 | 0.001 | 0.001 | 0.002 | 0.007 | 0.176 | 1.000 | 0.005 | 0.007 |
+| oracle_energy | 0.001 | 0.001 | 0.002 | 0.003 | 0.012 | 0.403 | 1.000 | 0.008 | 0.015 |
+| oracle_mf | 0.002 | 0.003 | 0.010 | 0.090 | 0.976 | 1.000 | 1.000 | 0.056 | 0.590 |
+| oracle_nmf | 0.259 | 0.397 | 0.577 | 0.775 | 0.928 | 0.991 | 1.000 | 0.653 | 0.836 |
+| plugin_energy | 0.001 | 0.001 | 0.002 | 0.003 | 0.012 | 0.407 | 1.000 | 0.008 | 0.015 |
+| plugin_mf | 0.002 | 0.003 | 0.010 | 0.089 | 0.976 | 1.000 | 1.000 | 0.056 | 0.590 |
+| plugin_nmf | 0.259 | 0.397 | 0.577 | 0.775 | 0.928 | 0.991 | 1.000 | 0.653 | 0.836 |
 
-**E3 k2 n_train=100000: Pd of learned_energy minus oracle_energy at measured Pfa 0.001 (95 percent t interval)**
-
-| Doppler | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB |
-|---|---|---|---|---|---|---|---|
-| 0.00 | -0.000 (-0.000 to -0.000) | -0.001 (-0.001 to -0.000) | -0.001 (-0.001 to -0.001) | -0.009 (-0.011 to -0.007) | -0.188 (-0.261 to -0.115) | -0.000 (-0.001 to -0.000) | +0.000 (+0.000 to +0.000) |
-| 0.25 | -0.000 (-0.000 to -0.000) | -0.001 (-0.001 to -0.000) | -0.002 (-0.002 to -0.002) | -0.011 (-0.012 to -0.010) | -0.243 (-0.301 to -0.185) | -0.001 (-0.004 to +0.001) | +0.000 (+0.000 to +0.000) |
-| 0.50 | -0.000 (-0.000 to -0.000) | -0.000 (-0.001 to -0.000) | -0.001 (-0.001 to -0.001) | -0.012 (-0.013 to -0.011) | -0.251 (-0.284 to -0.218) | -0.003 (-0.008 to +0.003) | +0.000 (+0.000 to +0.000) |
-| 1.00 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.001 (-0.001 to -0.001) | -0.004 (-0.006 to -0.002) | -0.094 (-0.144 to -0.045) | -0.000 (-0.000 to -0.000) | +0.000 (+0.000 to +0.000) |
-| 2.00 | +0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.002 (+0.001 to +0.002) | +0.016 (+0.010 to +0.022) | +0.095 (-0.036 to +0.226) | -0.051 (-0.121 to +0.019) | +0.000 (+0.000 to +0.000) |
-| 3.14 | +0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.003 (+0.002 to +0.004) | +0.035 (+0.026 to +0.044) | +0.245 (+0.135 to +0.356) | -0.052 (-0.127 to +0.022) | +0.000 (+0.000 to +0.000) |
-
-**E3 k05 n_train=100000: Pd of learned_energy minus oracle_energy at measured Pfa 0.001 (95 percent t interval)**
+**E3 gauss n_train=100000: Pd of learned_energy minus oracle_energy at nominal rate 0.001 (95 percent t interval)**
 
 | Doppler | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB |
 |---|---|---|---|---|---|---|---|
-| 0.00 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.001 (-0.002 to -0.001) | -0.006 (-0.009 to -0.003) | -0.262 (-0.353 to -0.170) | -0.000 (-0.000 to +0.000) |
-| 0.25 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.001 to -0.000) | -0.001 (-0.002 to -0.001) | -0.006 (-0.009 to -0.003) | -0.256 (-0.440 to -0.073) | -0.000 (-0.000 to +0.000) |
-| 0.50 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.001 to -0.000) | -0.001 (-0.002 to -0.001) | -0.006 (-0.008 to -0.004) | -0.289 (-0.362 to -0.216) | -0.000 (-0.000 to -0.000) |
-| 1.00 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to +0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to +0.000) | +0.002 (-0.000 to +0.005) | +0.333 (+0.237 to +0.430) | -0.000 (-0.000 to +0.000) |
-| 2.00 | -0.000 (-0.000 to +0.000) | -0.000 (-0.000 to -0.000) | +0.001 (+0.000 to +0.001) | +0.012 (-0.009 to +0.033) | +0.127 (-0.003 to +0.257) | +0.168 (-0.120 to +0.456) | -0.045 (-0.130 to +0.039) |
-| 3.14 | +0.001 (-0.002 to +0.005) | +0.014 (-0.008 to +0.036) | +0.052 (+0.002 to +0.102) | +0.173 (+0.044 to +0.303) | +0.503 (+0.241 to +0.765) | +0.406 (+0.201 to +0.611) | -0.026 (-0.058 to +0.006) |
+| 0.00 | -0.000 (-0.000 to -0.000) | -0.001 (-0.003 to +0.001) | -0.015 (-0.026 to -0.004) | -0.060 (-0.096 to -0.025) | -0.000 (-0.001 to -0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 0.25 | -0.000 (-0.001 to +0.000) | -0.001 (-0.003 to +0.001) | -0.009 (-0.022 to +0.004) | -0.026 (-0.057 to +0.006) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 0.50 | -0.000 (-0.000 to -0.000) | -0.001 (-0.002 to +0.001) | -0.007 (-0.017 to +0.004) | -0.016 (-0.039 to +0.007) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 1.00 | +0.000 (+0.000 to +0.000) | +0.001 (+0.001 to +0.002) | +0.012 (+0.006 to +0.019) | +0.024 (+0.009 to +0.038) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 2.00 | +0.000 (-0.000 to +0.000) | +0.001 (-0.000 to +0.001) | +0.005 (-0.003 to +0.013) | +0.006 (-0.010 to +0.022) | +0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 3.14 | -0.000 (-0.000 to +0.000) | -0.000 (-0.001 to +0.001) | +0.002 (-0.007 to +0.011) | +0.008 (-0.013 to +0.028) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+
+**E3 k2 n_train=100000: Pd of learned_energy minus oracle_energy at nominal rate 0.001 (95 percent t interval)**
+
+| Doppler | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB |
+|---|---|---|---|---|---|---|---|
+| 0.00 | -0.000 (-0.000 to -0.000) | -0.001 (-0.001 to -0.000) | -0.001 (-0.001 to -0.001) | -0.009 (-0.011 to -0.007) | -0.184 (-0.258 to -0.110) | -0.000 (-0.001 to -0.000) | +0.000 (+0.000 to +0.000) |
+| 0.25 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.002 (-0.002 to -0.002) | -0.011 (-0.012 to -0.009) | -0.239 (-0.297 to -0.180) | -0.001 (-0.004 to +0.001) | +0.000 (+0.000 to +0.000) |
+| 0.50 | -0.000 (-0.000 to -0.000) | -0.000 (-0.001 to -0.000) | -0.001 (-0.001 to -0.001) | -0.012 (-0.013 to -0.010) | -0.247 (-0.281 to -0.213) | -0.003 (-0.009 to +0.003) | +0.000 (+0.000 to +0.000) |
+| 1.00 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.001 (-0.001 to -0.001) | -0.004 (-0.006 to -0.001) | -0.092 (-0.142 to -0.042) | -0.000 (-0.000 to -0.000) | +0.000 (+0.000 to +0.000) |
+| 2.00 | +0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.002 (+0.001 to +0.002) | +0.015 (+0.009 to +0.021) | +0.096 (-0.034 to +0.226) | -0.053 (-0.128 to +0.022) | +0.000 (+0.000 to +0.000) |
+| 3.14 | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.003 (+0.002 to +0.004) | +0.035 (+0.025 to +0.044) | +0.247 (+0.134 to +0.360) | -0.054 (-0.132 to +0.023) | +0.000 (+0.000 to +0.000) |
+
+**E3 k05 n_train=100000: Pd of learned_energy minus oracle_energy at nominal rate 0.001 (95 percent t interval)**
+
+| Doppler | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB |
+|---|---|---|---|---|---|---|---|
+| 0.00 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.001 (-0.002 to -0.000) | -0.005 (-0.008 to -0.003) | -0.226 (-0.316 to -0.137) | -0.000 (-0.000 to +0.000) |
+| 0.25 | -0.000 (-0.000 to +0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.001 to -0.000) | -0.001 (-0.002 to -0.001) | -0.005 (-0.008 to -0.002) | -0.217 (-0.401 to -0.033) | -0.000 (-0.000 to +0.000) |
+| 0.50 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to +0.000) | -0.000 (-0.001 to -0.000) | -0.001 (-0.001 to -0.001) | -0.005 (-0.007 to -0.003) | -0.252 (-0.331 to -0.174) | -0.000 (-0.000 to -0.000) |
+| 1.00 | -0.000 (-0.000 to +0.000) | -0.000 (-0.000 to +0.000) | -0.000 (-0.000 to +0.000) | +0.000 (-0.000 to +0.001) | +0.003 (-0.000 to +0.006) | +0.369 (+0.271 to +0.467) | -0.000 (-0.000 to +0.000) |
+| 2.00 | +0.000 (-0.000 to +0.000) | -0.000 (-0.000 to +0.000) | +0.001 (+0.000 to +0.001) | +0.012 (-0.008 to +0.031) | +0.126 (-0.002 to +0.253) | +0.200 (-0.086 to +0.486) | -0.045 (-0.127 to +0.036) |
+| 3.14 | +0.001 (-0.002 to +0.004) | +0.014 (-0.007 to +0.034) | +0.051 (+0.004 to +0.098) | +0.172 (+0.047 to +0.297) | +0.504 (+0.247 to +0.760) | +0.445 (+0.244 to +0.646) | -0.027 (-0.060 to +0.005) |
 
 **E3 oracle Pd against the closed form in Gaussian clutter**
 
 | detector | false-alarm rate | largest absolute gap |
 |---|---|---|
-| oracle_energy | 0.001 | 0.0083 |
-| oracle_energy | 0.01 | 0.0026 |
-| oracle_mf | 0.001 | 0.0094 |
-| oracle_mf | 0.01 | 0.0041 |
+| oracle_energy | 0.001 | 0.0045 |
+| oracle_energy | 0.01 | 0.0040 |
+| oracle_mf | 0.001 | 0.0108 |
+| oracle_mf | 0.01 | 0.0027 |
 
-In Gaussian clutter with 100,000 training vectors the exact and the sample-covariance energy detectors have the same power: at the ridge 0.129 and 0.130 at 8 dB, and 0.742 and 0.743 at 12 dB. `learned_energy` does not. At the ridge it has 0.114 at 8 dB and 0.682 at 12 dB, which is 0.015 and 0.060 below `oracle_energy` (t intervals -0.024 to -0.007 and -0.089 to -0.030, and all five seeds are below). At Doppler 1 it has 0.142 and 0.765, which is 0.012 and 0.022 above, and at Doppler 2 and $\pi$ the gap is within 0.01 of zero. The sign of the gap therefore depends on the direction: the gain at Doppler 1 comes with a loss at the clutter ridge, where the clutter power is the largest. With 10,000 training vectors the gap at 12 dB runs from +0.045 at the ridge to -0.119 at Doppler 2. At the ridge the matched filter reaches 0.491 at 8 dB and 0.979 at 12 dB, and its normalised version 0.216 and 0.769.
+**E3 realised over nominal false-alarm rate on the test stream, n_train=100000**
 
 In K clutter of shape 2 the energy detectors are weak at this rate: at 16 dB `oracle_energy` has 0.375 against 0.999 for the matched filter, and at 12 dB 0.017 against 0.792. The normalised matched filter leads up to 8 dB (0.390 against 0.084 for the matched filter) and the matched filter leads from 12 dB. `learned_energy` moves further from the exact energy than in Gaussian clutter, in both directions. At 16 dB it has 0.187 at the ridge, 0.124 at Doppler 0.5, 0.280 at Doppler 1, 0.468 at Doppler 2 and 0.618 at $\pi$, a gap to `oracle_energy` from -0.251 to +0.245. With 10,000 vectors the gap at 16 dB runs from +0.361 at the ridge to -0.355 at Doppler 2.
 
@@ -268,39 +268,39 @@ The figure shows the detection probability at a measured false-alarm rate of 1e-
 
 ### E4 contaminated windows and shifted scenes
 
-Protocol: the same flows. A window has 16 cells. Two of them carry a target of 8, 12 or 16 dB, steered at Doppler 1 (`target` columns) or at Doppler 0, the clutter ridge (`ridge` columns), or a power outlier four times the clutter power. The score of a window is the largest cell statistic, with 2,000 windows per case. In the patch columns `plugin_energy` is the energy with the sample covariance, and an AUROC does not depend on the law that the energy is compared with. A scene has 64 cells and its score is the Kolmogorov-Smirnov distance of the cell statistics to the reference law of the detector. That law is $\mathrm{Gamma}(d, 1)$ for the learned statistic and for `plugin_gauss`, the exact law of the model for `oracle_energy`, and, in K clutter only, the compound law at a shape fitted on the training vectors for `plugin_compound`. The shifted scenes change the correlation to 0.7 or 0.9 or the texture shape. The tables give the AUROC of the clean case against each contaminated or shifted case, 500 scenes per case, for 100,000 training vectors. Every seed draws its own windows and scenes. The tables for 10,000 vectors are in `results/tables/tables.md`.
+Protocol: the same flows. A window has 16 cells. Two of them carry a target of 8, 12 or 16 dB, steered at Doppler 1 (`target` columns) or at Doppler 0, the clutter ridge (`ridge` columns), or a power outlier four times the clutter power. The score of a window is the largest cell statistic, with 2,000 windows per case. In the patch columns `plugin_energy` is the energy with the sample covariance, and an AUROC does not depend on the law that the energy is compared with. A scene has 64 cells and its score is the Kolmogorov-Smirnov distance of the cell statistics to the reference law of the detector. That law is $\mathrm{Gamma}(d, 1)$ for the learned statistic and for `plugin_gauss`, the exact law of the model for `oracle_energy`, and, in K clutter only, the compound law at a shape fitted on the training vectors for `plugin_compound`. The shifted scenes change the correlation to 0.7 or 0.9 or the texture shape. The tables give the AUROC of the clean case against each contaminated or shifted case, 500 scenes per case, for 100,000 training vectors. Each table ends with the median KS distance of the nominal scenes of each detector, averaged over the five seeds. Every seed draws its own windows and scenes. `results/tables/tables.md` holds the tables for 10,000 vectors.
 
 **E4 gauss n_train=100000: AUROC**
 
-| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: ridge_8db | patch: ridge_12db | patch: ridge_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_k05 | scene: texture_k2 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.824 | 0.995 | 1.000 | 0.809 | 0.991 | 1.000 | 0.998 | 1.000 | 1.000 | 1.000 | 0.999 |
-| oracle_energy | 0.817 | 0.994 | 1.000 | 0.814 | 0.994 | 1.000 | 0.999 | 1.000 | 1.000 | 1.000 | 0.999 |
-| plugin_energy | 0.818 | 0.994 | 1.000 | 0.815 | 0.994 | 1.000 | 0.999 |  |  |  |  |
-| oracle_mf | 0.971 | 1.000 | 1.000 | 0.970 | 1.000 | 1.000 |  |  |  |  |  |
-| plugin_gauss |  |  |  |  |  |  |  | 1.000 | 1.000 | 1.000 | 0.999 |
+| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: ridge_8db | patch: ridge_12db | patch: ridge_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_k05 | scene: texture_k2 | scene: nominal KS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| learned_energy | 0.824 | 0.995 | 1.000 | 0.809 | 0.991 | 1.000 | 0.998 | 1.000 | 1.000 | 1.000 | 0.999 | 0.101 |
+| oracle_energy | 0.817 | 0.994 | 1.000 | 0.814 | 0.994 | 1.000 | 0.999 | 1.000 | 1.000 | 1.000 | 0.999 | 0.101 |
+| plugin_energy | 0.818 | 0.994 | 1.000 | 0.815 | 0.994 | 1.000 | 0.999 |  |  |  |  |  |
+| oracle_mf | 0.971 | 1.000 | 1.000 | 0.970 | 1.000 | 1.000 |  |  |  |  |  |  |
+| plugin_gauss |  |  |  |  |  |  |  | 1.000 | 1.000 | 1.000 | 0.999 | 0.102 |
 
 **E4 k2 n_train=100000: AUROC**
 
-| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: ridge_8db | patch: ridge_12db | patch: ridge_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_gauss | scene: texture_k05 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.551 | 0.732 | 0.977 | 0.512 | 0.605 | 0.945 | 0.826 | 0.985 | 1.000 | 0.993 | 0.999 |
-| oracle_energy | 0.554 | 0.735 | 0.985 | 0.552 | 0.734 | 0.985 | 0.836 | 0.942 | 0.997 | 1.000 | 0.999 |
-| plugin_energy | 0.554 | 0.734 | 0.985 | 0.552 | 0.734 | 0.984 | 0.836 |  |  |  |  |
-| oracle_mf | 0.896 | 0.995 | 1.000 | 0.893 | 0.997 | 1.000 |  |  |  |  |  |
-| plugin_compound |  |  |  |  |  |  |  | 0.943 | 0.997 | 1.000 | 0.999 |
-| plugin_gauss |  |  |  |  |  |  |  | 0.429 | 0.998 | 0.001 | 0.993 |
+| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: ridge_8db | patch: ridge_12db | patch: ridge_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_gauss | scene: texture_k05 | scene: nominal KS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| learned_energy | 0.551 | 0.732 | 0.977 | 0.512 | 0.605 | 0.945 | 0.826 | 0.985 | 1.000 | 0.993 | 0.999 | 0.104 |
+| oracle_energy | 0.554 | 0.735 | 0.985 | 0.552 | 0.734 | 0.985 | 0.836 | 0.942 | 0.997 | 1.000 | 0.999 | 0.102 |
+| plugin_energy | 0.554 | 0.734 | 0.985 | 0.552 | 0.734 | 0.984 | 0.836 |  |  |  |  |  |
+| oracle_mf | 0.896 | 0.995 | 1.000 | 0.893 | 0.997 | 1.000 |  |  |  |  |  |  |
+| plugin_compound |  |  |  |  |  |  |  | 0.943 | 0.997 | 1.000 | 0.999 | 0.102 |
+| plugin_gauss |  |  |  |  |  |  |  | 0.429 | 0.998 | 0.001 | 0.993 | 0.299 |
 
 **E4 k05 n_train=100000: AUROC**
 
-| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: ridge_8db | patch: ridge_12db | patch: ridge_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_gauss | scene: texture_k2 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.506 | 0.573 | 0.857 | 0.489 | 0.491 | 0.565 | 0.659 | 0.863 | 0.997 | 0.999 | 0.893 |
-| oracle_energy | 0.513 | 0.563 | 0.793 | 0.515 | 0.564 | 0.794 | 0.674 | 0.720 | 0.873 | 1.000 | 1.000 |
-| plugin_energy | 0.513 | 0.563 | 0.794 | 0.515 | 0.565 | 0.794 | 0.674 |  |  |  |  |
-| oracle_mf | 0.770 | 0.957 | 0.998 | 0.772 | 0.958 | 0.998 |  |  |  |  |  |
-| plugin_compound |  |  |  |  |  |  |  | 0.721 | 0.871 | 1.000 | 1.000 |
-| plugin_gauss |  |  |  |  |  |  |  | 0.211 | 0.912 | 0.000 | 0.007 |
+| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: ridge_8db | patch: ridge_12db | patch: ridge_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_gauss | scene: texture_k2 | scene: nominal KS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| learned_energy | 0.506 | 0.573 | 0.857 | 0.489 | 0.491 | 0.565 | 0.659 | 0.863 | 0.997 | 0.999 | 0.893 | 0.127 |
+| oracle_energy | 0.513 | 0.563 | 0.793 | 0.515 | 0.564 | 0.794 | 0.674 | 0.720 | 0.873 | 1.000 | 1.000 | 0.099 |
+| plugin_energy | 0.513 | 0.563 | 0.794 | 0.515 | 0.565 | 0.794 | 0.674 |  |  |  |  |  |
+| oracle_mf | 0.770 | 0.957 | 0.998 | 0.772 | 0.958 | 0.998 |  |  |  |  |  |  |
+| plugin_compound |  |  |  |  |  |  |  | 0.721 | 0.871 | 1.000 | 1.000 | 0.099 |
+| plugin_gauss |  |  |  |  |  |  |  | 0.211 | 0.912 | 0.000 | 0.007 | 0.507 |
 
 Patches. In Gaussian clutter with 100,000 training vectors the three energy detectors are within 0.007 of each other. A target of 8 dB at Doppler 1 gives 0.824 for `learned_energy`, 0.817 for `oracle_energy` and 0.818 for `plugin_energy`, and at the ridge 0.809, 0.814 and 0.815. In K clutter of shape 2 `learned_energy` is below the exact energy by up to 0.010 for targets at Doppler 1 and for the power outlier (0.977 against 0.985 at 16 dB, 0.826 against 0.836). Targets at the ridge widen the gap to 0.129 (0.605 against 0.734 at 12 dB). At shape 0.5 `learned_energy` is above the exact energy for a target of 16 dB at Doppler 1 (0.857 against 0.793), and far below it at the ridge (0.565 against 0.794). There it is at chance level at 8 and 12 dB (0.489 and 0.491). With 10,000 vectors the gap at shape 2 reaches 0.037 at Doppler 1 (0.948 against 0.985 at 16 dB) and changes sign at the ridge (0.995 against 0.985). The matched filter is far ahead at 8 dB, with 0.971, 0.896 and 0.770 for the three models.
 

@@ -18,7 +18,7 @@
   "cells_per_window": 16,
   "cells_per_scene": 64,
   "contaminated_cells": 2,
-  "load_average_1min": 3.8
+  "load_average_1min": 4.87
  },
  "records": [
   {
@@ -94,7 +94,12 @@
      "learned_energy": 1.0
     }
    },
-   "seconds": 4.5
+   "nominal_ks": {
+    "oracle_energy": 0.09783344277797085,
+    "plugin_gauss": 0.09882484395802352,
+    "learned_energy": 0.10435909133447882
+   },
+   "seconds": 4.6
   },
   {
    "model": "gauss",
@@ -169,7 +174,12 @@
      "learned_energy": 1.0
     }
    },
-   "seconds": 5.0
+   "nominal_ks": {
+    "oracle_energy": 0.10156441997497268,
+    "plugin_gauss": 0.1023661013994978,
+    "learned_energy": 0.10756355083731553
+   },
+   "seconds": 4.5
   },
   {
    "model": "gauss",
@@ -244,7 +254,12 @@
      "learned_energy": 1.0
     }
    },
-   "seconds": 4.5
+   "nominal_ks": {
+    "oracle_energy": 0.1019817865644353,
+    "plugin_gauss": 0.10391927728264516,
+    "learned_energy": 0.10234262250875872
+   },
+   "seconds": 4.4
   },
   {
    "model": "gauss",
@@ -319,7 +334,12 @@
      "learned_energy": 1.0
     }
    },
-   "seconds": 4.2
+   "nominal_ks": {
+    "oracle_energy": 0.10018136947079853,
+    "plugin_gauss": 0.09875499395844897,
+    "learned_energy": 0.10383600514228011
+   },
+   "seconds": 4.4
   },
   {
    "model": "gauss",
@@ -394,7 +414,12 @@
      "learned_energy": 1.0
     }
    },
-   "seconds": 4.3
+   "nominal_ks": {
+    "oracle_energy": 0.10297663472546381,
+    "plugin_gauss": 0.10356347005599863,
+    "learned_energy": 0.10581512177482288
+   },
+   "seconds": 4.7
   },
   {
    "model": "gauss",
@@ -469,7 +494,12 @@
      "learned_energy": 1.0
     }
    },
-   "seconds": 4.3
+   "nominal_ks": {
+    "oracle_energy": 0.09783344277797085,
+    "plugin_gauss": 0.09894745225819354,
+    "learned_energy": 0.09908712408782053
+   },
+   "seconds": 4.6
   },
   {
    "model": "gauss",
@@ -543,6 +573,11 @@
      "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
+   },
+   "nominal_ks": {
+    "oracle_energy": 0.10156441997497268,
+    "plugin_gauss": 0.10196255453039643,
+    "learned_energy": 0.10200287462542112
    },
    "seconds": 4.3
   },
@@ -619,7 +654,12 @@
      "learned_energy": 1.0
     }
    },
-   "seconds": 4.8
+   "nominal_ks": {
+    "oracle_energy": 0.1019817865644353,
+    "plugin_gauss": 0.10327887987928461,
+    "learned_energy": 0.10292913340220133
+   },
+   "seconds": 4.3
   },
   {
    "model": "gauss",
@@ -693,6 +733,11 @@
      "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
+   },
+   "nominal_ks": {
+    "oracle_energy": 0.10018136947079853,
+    "plugin_gauss": 0.10040487986973956,
+    "learned_energy": 0.10083452346356198
    },
    "seconds": 4.3
   },
@@ -769,7 +814,12 @@
      "learned_energy": 1.0
     }
    },
-   "seconds": 4.2
+   "nominal_ks": {
+    "oracle_energy": 0.10297663472546381,
+    "plugin_gauss": 0.10369856184822596,
+    "learned_energy": 0.10150051239794192
+   },
+   "seconds": 4.3
   },
   {
    "model": "k2",
@@ -848,7 +898,13 @@
      "plugin_compound": 0.998212
     }
    },
-   "seconds": 5.2
+   "nominal_ks": {
+    "oracle_energy": 0.10175931648103975,
+    "plugin_gauss": 0.29943310991508587,
+    "learned_energy": 0.11321370666960345,
+    "plugin_compound": 0.10098374387719211
+   },
+   "seconds": 5.4
   },
   {
    "model": "k2",
@@ -927,7 +983,13 @@
      "plugin_compound": 0.999364
     }
    },
-   "seconds": 5.4
+   "nominal_ks": {
+    "oracle_energy": 0.10088757538946552,
+    "plugin_gauss": 0.30030061130396973,
+    "learned_energy": 0.11263909870026004,
+    "plugin_compound": 0.09940083910858494
+   },
+   "seconds": 5.2
   },
   {
    "model": "k2",
@@ -1005,6 +1067,12 @@
      "learned_energy": 0.998608,
      "plugin_compound": 0.998932
     }
+   },
+   "nominal_ks": {
+    "oracle_energy": 0.10561248616931934,
+    "plugin_gauss": 0.3043454102195784,
+    "learned_energy": 0.11246628359072545,
+    "plugin_compound": 0.10452778707836058
    },
    "seconds": 5.2
   },
@@ -1085,7 +1153,13 @@
      "plugin_compound": 0.998748
     }
    },
-   "seconds": 5.5
+   "nominal_ks": {
+    "oracle_energy": 0.09996623747500649,
+    "plugin_gauss": 0.2977437035668634,
+    "learned_energy": 0.11521369318690988,
+    "plugin_compound": 0.09970751526303567
+   },
+   "seconds": 5.3
   },
   {
    "model": "k2",
@@ -1164,7 +1238,13 @@
      "plugin_compound": 0.99894
     }
    },
-   "seconds": 5.1
+   "nominal_ks": {
+    "oracle_energy": 0.10048053558803582,
+    "plugin_gauss": 0.2956374600158632,
+    "learned_energy": 0.1087966812692189,
+    "plugin_compound": 0.10122411577147494
+   },
+   "seconds": 5.6
   },
   {
    "model": "k2",
@@ -1243,7 +1323,13 @@
      "plugin_compound": 0.998396
     }
    },
-   "seconds": 5.3
+   "nominal_ks": {
+    "oracle_energy": 0.10175931648103975,
+    "plugin_gauss": 0.29999071684855333,
+    "learned_energy": 0.10567488783461923,
+    "plugin_compound": 0.10137897127457768
+   },
+   "seconds": 5.9
   },
   {
    "model": "k2",
@@ -1322,7 +1408,13 @@
      "plugin_compound": 0.999488
     }
    },
-   "seconds": 5.3
+   "nominal_ks": {
+    "oracle_energy": 0.10088757538946552,
+    "plugin_gauss": 0.2986242034068861,
+    "learned_energy": 0.10491502126101993,
+    "plugin_compound": 0.10094127054130586
+   },
+   "seconds": 5.8
   },
   {
    "model": "k2",
@@ -1400,6 +1492,12 @@
      "learned_energy": 0.999288,
      "plugin_compound": 0.998608
     }
+   },
+   "nominal_ks": {
+    "oracle_energy": 0.10561248616931934,
+    "plugin_gauss": 0.29678474391356835,
+    "learned_energy": 0.10552139106901023,
+    "plugin_compound": 0.10493786722624449
    },
    "seconds": 5.3
   },
@@ -1480,7 +1578,13 @@
      "plugin_compound": 0.998776
     }
    },
-   "seconds": 5.3
+   "nominal_ks": {
+    "oracle_energy": 0.09996623747500649,
+    "plugin_gauss": 0.30015451605960336,
+    "learned_energy": 0.10176095054441875,
+    "plugin_compound": 0.10004586705351348
+   },
+   "seconds": 5.9
   },
   {
    "model": "k2",
@@ -1559,7 +1663,13 @@
      "plugin_compound": 0.999032
     }
    },
-   "seconds": 5.3
+   "nominal_ks": {
+    "oracle_energy": 0.10048053558803582,
+    "plugin_gauss": 0.29793748482820837,
+    "learned_energy": 0.10400103335824695,
+    "plugin_compound": 0.10051020802011529
+   },
+   "seconds": 5.4
   },
   {
    "model": "k05",
@@ -1638,7 +1748,13 @@
      "plugin_compound": 0.999976
     }
    },
-   "seconds": 5.0
+   "nominal_ks": {
+    "oracle_energy": 0.09687065534582767,
+    "plugin_gauss": 0.5121269706932426,
+    "learned_energy": 0.13419875932746983,
+    "plugin_compound": 0.0988139449897178
+   },
+   "seconds": 5.8
   },
   {
    "model": "k05",
@@ -1717,7 +1833,13 @@
      "plugin_compound": 0.999956
     }
    },
-   "seconds": 4.9
+   "nominal_ks": {
+    "oracle_energy": 0.10119445285314549,
+    "plugin_gauss": 0.5042370447908034,
+    "learned_energy": 0.13229663230431027,
+    "plugin_compound": 0.10089811043991809
+   },
+   "seconds": 5.6
   },
   {
    "model": "k05",
@@ -1796,7 +1918,13 @@
      "plugin_compound": 0.99994
     }
    },
-   "seconds": 4.9
+   "nominal_ks": {
+    "oracle_energy": 0.09874174089357413,
+    "plugin_gauss": 0.5115652038722903,
+    "learned_energy": 0.13636733473299517,
+    "plugin_compound": 0.09986086382060438
+   },
+   "seconds": 5.3
   },
   {
    "model": "k05",
@@ -1875,7 +2003,13 @@
      "plugin_compound": 0.99996
     }
    },
-   "seconds": 5.1
+   "nominal_ks": {
+    "oracle_energy": 0.10056515695382467,
+    "plugin_gauss": 0.506974511742539,
+    "learned_energy": 0.1346494906160956,
+    "plugin_compound": 0.10058099605204873
+   },
+   "seconds": 5.6
   },
   {
    "model": "k05",
@@ -1954,7 +2088,13 @@
      "plugin_compound": 0.999952
     }
    },
-   "seconds": 4.9
+   "nominal_ks": {
+    "oracle_energy": 0.09838475348622922,
+    "plugin_gauss": 0.5106807723860185,
+    "learned_energy": 0.13588028578446487,
+    "plugin_compound": 0.09917302929967198
+   },
+   "seconds": 5.9
   },
   {
    "model": "k05",
@@ -2033,7 +2173,13 @@
      "plugin_compound": 0.999972
     }
    },
-   "seconds": 5.1
+   "nominal_ks": {
+    "oracle_energy": 0.09687065534582767,
+    "plugin_gauss": 0.5081635067985634,
+    "learned_energy": 0.1305689446059524,
+    "plugin_compound": 0.09734569914574037
+   },
+   "seconds": 5.6
   },
   {
    "model": "k05",
@@ -2112,7 +2258,13 @@
      "plugin_compound": 0.99998
     }
    },
-   "seconds": 4.9
+   "nominal_ks": {
+    "oracle_energy": 0.10119445285314549,
+    "plugin_gauss": 0.5025265822658633,
+    "learned_energy": 0.1243192111929032,
+    "plugin_compound": 0.10162788737200135
+   },
+   "seconds": 5.7
   },
   {
    "model": "k05",
@@ -2191,7 +2343,13 @@
      "plugin_compound": 0.999964
     }
    },
-   "seconds": 5.1
+   "nominal_ks": {
+    "oracle_energy": 0.09874174089357413,
+    "plugin_gauss": 0.5068544604659198,
+    "learned_energy": 0.1248222339616541,
+    "plugin_compound": 0.09876840201720577
+   },
+   "seconds": 5.6
   },
   {
    "model": "k05",
@@ -2270,7 +2428,13 @@
      "plugin_compound": 0.999948
     }
    },
-   "seconds": 5.1
+   "nominal_ks": {
+    "oracle_energy": 0.10056515695382467,
+    "plugin_gauss": 0.5068439615831861,
+    "learned_energy": 0.1263619305249901,
+    "plugin_compound": 0.10083961972426503
+   },
+   "seconds": 5.9
   },
   {
    "model": "k05",
@@ -2349,7 +2513,13 @@
      "plugin_compound": 0.99996
     }
    },
-   "seconds": 5.0
+   "nominal_ks": {
+    "oracle_energy": 0.09838475348622922,
+    "plugin_gauss": 0.5095286113440632,
+    "learned_energy": 0.12773305389893896,
+    "plugin_compound": 0.09811585778986437
+   },
+   "seconds": 5.8
   }
  ]
 }
