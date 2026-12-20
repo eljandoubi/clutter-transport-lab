@@ -56,8 +56,8 @@ DETECTORS = (
     "plugin_energy",
     "learned_energy",
 )
-# Steering vector exp(1j * doppler * k) / sqrt(d), doppler in radians per cell. The
-# clutter spectrum 0.36 / (1.64 - 1.6 cos(doppler)) is 9 at doppler 0 and 0.11 at pi.
+# Steering vector exp(1j * doppler * k) / sqrt(d), doppler in radians per cell.
+# For d = 8 the clutter power p^H Sigma p along it is 4.84 at doppler 0 and 0.16 at pi.
 DOPPLERS = (0.0, 0.25, 0.5, 1.0, 2.0, math.pi)
 SNR_DB = (0, 4, 8, 12, 16, 20, 24)
 ALPHAS = (1e-2, 1e-3)
