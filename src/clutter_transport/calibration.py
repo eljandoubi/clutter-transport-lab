@@ -43,8 +43,9 @@ def evaluate_counts(
     n_test: int,
     rk_steps: int,
     levels=LEVELS,
+    stream: str = "test",
 ) -> dict:
-    """Exceedance counts of every detector on the fixed test stream of the model."""
+    """Exceedance counts of every detector on a fixed hold-out stream of the model."""
     levels = np.asarray(levels, dtype=float)
     thr_oracle = energy_isf(clutter, levels)
     thr_ref = reference_thresholds(clutter.d, levels)
@@ -57,7 +58,7 @@ def evaluate_counts(
     }
     if "thr_compound" in state:
         counts["plugin_compound"] = zeros.copy()
-    for chunk in clutter.chunks(n_test, stream_seed(clutter, "test")):
+    for chunk in clutter.chunks(n_test, stream_seed(clutter, stream)):
         counts["oracle"] += exceedance_counts(clutter.energy(chunk), thr_oracle)
         plugin_energy = mahalanobis_energy(chunk, state["cov"])
         counts["plugin_gauss"] += exceedance_counts(plugin_energy, thr_ref)
