@@ -210,3 +210,31 @@ def density_rows(records: list[dict], step: int) -> tuple[list[dict], list[dict]
             }
         )
     return kl_rows, calibration_rows(subset, ("oracle", "latent", "density"), step)
+
+
+def ablation_rows(records: list[dict], variants: list[str]) -> list[dict]:
+    """Per model and variant: rate ratios over seeds at every level, held-out loss."""
+    groups = defaultdict(list)
+    for r in records:
+        groups[(r["model"], r["variant"])].append(r)
+    rows = []
+    for (model, variant), items in sorted(
+        groups.items(), key=lambda kv: (_order(kv[0][0]), variants.index(kv[0][1]))
+    ):
+        n_test, levels = items[0]["n_test"], np.array(items[0]["levels"])
+        counts = np.array([r["learned"][str(r["step"])] for r in items])
+        lo, hi = clopper_pearson(counts, n_test)
+        ratio = counts / n_test / levels
+        rows.append(
+            {
+                "model": model,
+                "variant": variant,
+                "n_seeds": len(items),
+                "ratio_mean": ratio.mean(axis=0).tolist(),
+                "ratio_min": ratio.min(axis=0).tolist(),
+                "ratio_max": ratio.max(axis=0).tolist(),
+                "covered": np.sum((lo <= levels) & (levels <= hi), axis=0).tolist(),
+                "fm_loss": float(np.mean([r["fm_loss"] for r in items])),
+            }
+        )
+    return rows

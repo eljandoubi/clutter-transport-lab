@@ -5,6 +5,7 @@ import e2_budget
 import e3_power
 import e4_shift
 import e5_density
+import e6_ablation
 import pilot_validation
 import pytest
 import report
@@ -106,18 +107,26 @@ def test_e5_quick_reports_density_error_and_counts(dirs):
     assert all(len(first[k]) == 3 for k in ("density", "latent", "oracle"))
 
 
+def test_e6_quick_trains_every_variant_and_reuses_the_main_checkpoint(dirs):
+    out = quick(e6_ablation, dirs)
+    records = json.loads((out / "e6_ablation.json").read_text())["records"]
+    assert [r["variant"] for r in records] == list(e6_ablation.VARIANTS)
+    assert all(r["fm_loss"] > 0 and "20" in r["learned"] for r in records)
+
+
 def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
     for module in (e1_calibration, e2_budget, e3_power, e4_shift, e5_density):
         quick(module, dirs)
+    quick(e6_ablation, dirs)
     _, out = dirs
     report.main(["--results", str(out), "--step", "20", "--figures"])
     printed = capsys.readouterr().out
     titles = ("E1 measured", "E1 integration check", "E2 k2", "E3 k05", "E4 gauss")
-    for title in titles + ("E5 density error",):
+    for title in titles + ("E5 density error", "E6 gauss"):
         assert title in printed
     tables = out / "tables"
     names = ("e1_calibration", "e2_budget", "e3_power", "e4_shift", "e5_density")
-    for name in names:
+    for name in names + ("e6_ablation",):
         assert (tables / f"{name}.csv").stat().st_size > 0
     for name in ("e1_calibration", "e2_budget", "e3_power"):
         assert (out / f"fig_{name}.png").stat().st_size > 0

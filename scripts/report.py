@@ -11,6 +11,7 @@ from pathlib import Path
 from clutter_transport.cli import write_json
 from clutter_transport.summary import (
     MODEL_ORDER,
+    ablation_rows,
     budget_rows,
     calibration_rows,
     density_rows,
@@ -208,6 +209,33 @@ def e5_tables(data: dict, out: Path) -> list[str]:
     return text
 
 
+def e6_tables(data: dict, out: Path) -> list[str]:
+    levels = data["records"][0]["levels"]
+    rows = ablation_rows(data["records"], list(data["meta"]["variants"]))
+    flat = []
+    for r in rows:
+        row = {k: v for k, v in r.items() if isinstance(v, (str, int, float))}
+        for i, level in enumerate(levels):
+            row[f"ratio_mean_{LEVEL_NAMES.get(level, level)}"] = r["ratio_mean"][i]
+        flat.append(row)
+    write_csv(out / "e6_ablation.csv", flat)
+    text = []
+    for model in MODEL_ORDER:
+        table = []
+        for r in (r for r in rows if r["model"] == model):
+            cells = []
+            for i in range(len(levels)):
+                rng = span(r["ratio_min"][i], r["ratio_max"][i])
+                cells.append(
+                    f"{r['ratio_mean'][i]:.2f} ({rng}) {r['covered'][i]}/{r['n_seeds']}"
+                )
+            table.append([r["variant"]] + cells + [f"{r['fm_loss']:.4f}"])
+        if table:
+            header = ["variant"] + [LEVEL_NAMES.get(v, str(v)) for v in levels]
+            text.append(f"E6 {model}\n\n{md_table(header + ['held-out loss'], table)}")
+    return text
+
+
 def figures(results: Path, step: int) -> None:
     import matplotlib
 
@@ -332,6 +360,8 @@ def main(argv=None) -> None:
         blocks += e4_tables(data, tables)
     if data := load(results / "e5_density.json"):
         blocks += e5_tables(data, tables)
+    if data := load(results / "e6_ablation.json"):
+        blocks += e6_tables(data, tables)
     text = "\n\n".join(blocks) + "\n"
     tables.mkdir(parents=True, exist_ok=True)
     (tables / "tables.md").write_text(text)

@@ -1,6 +1,7 @@
 import math
 
 from clutter_transport.summary import (
+    ablation_rows,
     budget_rows,
     calibration_rows,
     density_rows,
@@ -160,3 +161,27 @@ def test_density_rows_group_by_model_and_size():
     by_detector = {r["detector"]: r for r in cal}
     assert math.isclose(by_detector["latent"]["ratio_mean"], 1.15)
     assert math.isclose(by_detector["density"]["ratio_mean"], 0.95)
+
+
+def test_ablation_rows_follow_the_variant_order_and_average_seeds():
+    base = {"model": "gauss", "step": 5, "levels": [0.1, 0.01], "n_test": 1000}
+    records = [
+        base
+        | {"variant": "wide", "seed": 0, "learned": {"5": [100, 10]}}
+        | {"fm_loss": 1.0},
+        base
+        | {"variant": "wide", "seed": 1, "learned": {"5": [130, 30]}}
+        | {"fm_loss": 2.0},
+        base
+        | {"variant": "main", "seed": 0, "learned": {"5": [100, 10]}}
+        | {"fm_loss": 3.0},
+    ]
+    rows = ablation_rows(records, ["main", "wide"])
+    assert [r["variant"] for r in rows] == ["main", "wide"]
+    wide = rows[1]
+    assert wide["n_seeds"] == 2 and math.isclose(wide["fm_loss"], 1.5)
+    assert math.isclose(wide["ratio_mean"][0], 1.15)
+    assert math.isclose(wide["ratio_mean"][1], 2.0)
+    assert wide["ratio_min"][1] == 1.0 and math.isclose(wide["ratio_max"][1], 3.0)
+    # 130 and 30 of 1000 exclude 0.1 and 0.01, the other seed covers both
+    assert wide["covered"] == [1, 1]
