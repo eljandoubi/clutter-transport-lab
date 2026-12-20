@@ -62,7 +62,6 @@ def main(argv=None) -> None:
     p.add_argument("--rk-steps", type=int, default=8)
     p.add_argument("--quick", action="store_true", help="tiny sizes for CI")
     args = p.parse_args(argv)
-    width = {"hidden": 16} if args.quick else {}
     if args.quick:
         args.d, args.n_train, args.seeds, args.step = 4, 200, "0", 20
         args.n_test, args.n_loss, args.rk_steps, args.models = 2000, 1000, 2, "gauss"
@@ -71,17 +70,19 @@ def main(argv=None) -> None:
     path = Path(args.out) / "e6_ablation.json"
     old = json.loads(path.read_text())["records"] if path.exists() else []
     records = [r for r in old if r["n_test"] == args.n_test]
-    seen = {(r["variant"], r["model"], r["seed"]) for r in records}
+    seen = {(r["variant"], r["model"], r["d"], r["seed"]) for r in records}
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)
         loss_x = torch.from_numpy(holdout(clutter, args.n_loss, "test"))
         for name, spec in VARIANTS.items():
             for seed in csv_ints(args.seeds):
-                if (name, model, seed) in seen:
+                if (name, model, args.d, seed) in seen:
                     continue
                 start = time.time()
                 if name != "main":
                     options = {k: v for k, v in spec.items() if k != "tag"}
+                    if args.quick:
+                        options["hidden"] //= 8
                     train_run(
                         clutter,
                         args.n_train,
@@ -90,7 +91,7 @@ def main(argv=None) -> None:
                         args.runs_dir,
                         tag=spec["tag"],
                         lr=LR,
-                        **(options | width),
+                        **options,
                     )
                 net = load_net(
                     checkpoint_path(

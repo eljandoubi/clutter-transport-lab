@@ -63,7 +63,7 @@ def main(argv=None) -> None:
     path = Path(args.out) / "e2_budget.json"
     old = json.loads(path.read_text())["records"] if path.exists() else []
     records = [r for r in old if r["n_test"] == args.n_test]
-    seen = {(r["model"], r["n_train"], r["seed"]) for r in records}
+    seen = {(r["model"], r["d"], r["n_train"], r["seed"]) for r in records}
     gauss = make_clutter("gauss", args.d)
     gauss_x = torch.from_numpy(holdout(gauss, args.n_loss, "validation"))
     field = gaussian_optimal_field(real_covariance(gauss))
@@ -74,7 +74,7 @@ def main(argv=None) -> None:
         loss_x = torch.from_numpy(holdout(clutter, args.n_loss, "validation"))
         for n in csv_ints(args.n_train):
             for seed in csv_ints(args.seeds):
-                if (model, n, seed) in seen:
+                if (model, args.d, n, seed) in seen:
                     continue
                 start = time.time()
                 nets = {

@@ -606,19 +606,28 @@ def figures(results: Path, step: int) -> None:
         plt.close(fig)
 
 
+def latest_step(results: Path) -> int:
+    """Largest checkpoint step in the E1 records, the default step of the tables."""
+    data = load(results / "e1_calibration.json")
+    if not data:
+        return 32000
+    return max(int(s) for r in data["records"] for s in r["learned"])
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--results", default="results")
-    p.add_argument("--step", type=int, default=32000)
+    p.add_argument("--step", type=int, help="E1 checkpoint (default: the largest)")
     p.add_argument("--figures", action="store_true")
     args = p.parse_args(argv)
     results = Path(args.results)
+    step = latest_step(results) if args.step is None else args.step
     tables = results / "tables"
     blocks = []
     if data := load(results / "pilot_validation.json"):
         blocks.append(pilot_table(data, tables))
     if data := load(results / "e1_calibration.json"):
-        blocks += e1_tables(data, args.step, tables)
+        blocks += e1_tables(data, step, tables)
     if data := load(results / "e1_integration.json"):
         blocks.append(e1_integration_table(data))
     if data := load(results / "e2_budget.json"):
@@ -638,7 +647,7 @@ def main(argv=None) -> None:
     (tables / "tables.md").write_text(text)
     print(text)
     if args.figures:
-        figures(results, args.step)
+        figures(results, step)
 
 
 if __name__ == "__main__":

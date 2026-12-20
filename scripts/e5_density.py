@@ -98,13 +98,13 @@ def main(argv=None) -> None:
     old = json.loads(path.read_text())["records"] if path.exists() else []
     sizes = (args.n_test, args.n_model)
     records = [r for r in old if (r["n_test"], r["n_model"]) == sizes]
-    seen = {(r["model"], r["n_train"], r["seed"], r["step"]) for r in records}
+    seen = {(r["model"], r["d"], r["n_train"], r["seed"], r["step"]) for r in records}
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)
         for n in csv_ints(args.n_train):
             for seed in csv_ints(args.seeds):
                 for step in csv_ints(args.steps):
-                    if (model, n, seed, step) in seen:
+                    if (model, args.d, n, seed, step) in seen:
                         continue
                     start = time.time()
                     net = load_net(

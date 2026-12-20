@@ -30,7 +30,7 @@ def training_data(clutter: Clutter, n: int, seed: int) -> np.ndarray:
 
 
 def stream_seed(clutter: Clutter, kind: str) -> int:
-    """Seed of the fixed hold-out stream of a model; kind is test or validation."""
+    """Seed of a hold-out stream; models can share one when d differs by 10 or 20."""
     return STREAM_BASE[kind] + 10 * MODEL_CODE[clutter.name] + clutter.d
 
 
@@ -62,7 +62,10 @@ def train_run(
     paths = {s: checkpoint_path(runs_dir, clutter, n, seed, s, tag) for s in steps}
     log_path = paths[steps[-1]].with_suffix(".json")
     if log_path.exists() and all(p.exists() for p in paths.values()):
-        return json.loads(log_path.read_text())
+        info = json.loads(log_path.read_text())
+        if info["options"] != json.loads(json.dumps(train_kwargs)):
+            raise ValueError(f"{log_path.name} was trained with {info['options']}")
+        return info
     Path(runs_dir).mkdir(parents=True, exist_ok=True)
     data = to_real(training_data(clutter, n, seed)).astype(np.float32)
     start = time.time()

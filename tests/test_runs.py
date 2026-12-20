@@ -1,6 +1,7 @@
 import json
 
 import numpy as np
+import pytest
 
 from clutter_transport.clutter import Clutter
 from clutter_transport.flow import load_net
@@ -34,10 +35,10 @@ def test_hold_out_streams_are_distinct_per_model_dimension_and_kind():
     seeds = {
         stream_seed(make_clutter(m, d), kind)
         for m in ("gauss", "k2", "k05")
-        for d in (8, 16)
+        for d in (2, 4, 8, 16)
         for kind in ("test", "validation", "target", "scene")
     }
-    assert len(seeds) == 24
+    assert len(seeds) == 48
 
 
 def test_hold_out_is_a_prefix_of_every_longer_stream():
@@ -63,3 +64,5 @@ def test_training_run_saves_every_checkpoint_and_is_resumable(tmp_path):
     assert log_file.stat().st_mtime_ns == first
     assert again == info == json.loads(log_file.read_text())
     assert info["options"]["hidden"] == 16 and info["steps"] == [10, 20]
+    with pytest.raises(ValueError, match="trained with"):
+        train_run(c, 200, 0, [10, 20], tmp_path, **(opts | {"hidden": 32}))

@@ -79,12 +79,12 @@ def main(argv=None) -> None:
     path = Path(args.out) / "e1_calibration.json"
     done = json.loads(path.read_text()) if path.exists() else {"records": []}
     records = [r for r in done["records"] if r["n_test"] == args.n_test]
-    seen = {(r["model"], r["n_train"], r["seed"], r["step"]) for r in records}
+    seen = {(r["model"], r["d"], r["n_train"], r["seed"], r["step"]) for r in records}
     integration_path = Path(args.out) / "e1_integration.json"
     old = []
     if integration_path.exists():
         old = json.loads(integration_path.read_text())["rows"]
-    integration = {(r["model"], r["n_train"]): r for r in old}
+    integration = {(r["model"], r.get("d", args.d), r["n_train"]): r for r in old}
     thresholds = reference_thresholds(args.d, LEVELS)
     expected = {
         str(n): plugin_expected_pfa(n, args.d, thresholds).tolist()
@@ -94,7 +94,7 @@ def main(argv=None) -> None:
         clutter = make_clutter(model, args.d)
         for n in csv_ints(args.n_train):
             for seed in csv_ints(args.seeds):
-                if (model, n, seed, args.step) in seen:
+                if (model, args.d, n, seed, args.step) in seen:
                     continue
                 start = time.time()
                 net = load_net(
@@ -114,7 +114,8 @@ def main(argv=None) -> None:
                 )
                 if seed == 0:
                     check = integration_check(net, clutter, args.n_integration)
-                    integration[(model, n)] = {"model": model, "n_train": n} | check
+                    row = {"model": model, "d": args.d, "n_train": n} | check
+                    integration[(model, args.d, n)] = row
                 print(model, n, seed, records[-1]["seconds"], "s", flush=True)
                 meta = {
                     "options": describe_options(args),
