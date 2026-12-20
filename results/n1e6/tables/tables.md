@@ -16,12 +16,12 @@ E1 measured over nominal false-alarm rate: k2
 | 1000000 | plugin_gauss | 2.08 (2.08 to 2.09) 0/3 | 10.6 (10.6 to 10.7) 0/3 | 60.5 (60.4 to 60.7) 0/3 | 364 (364 to 366) 0/3 |
 | 1000000 | plugin_compound | 1.00 (1.00) 2/3 | 1.01 (1.00 to 1.02) 2/3 | 1.03 (1.02 to 1.05) 2/3 | 1.09 (1.08 to 1.11) 3/3 |
 
-E1 learned minus plug-in, log10 of measured over nominal, paired over seeds (95 percent bootstrap interval)
+E1 learned minus plug-in, log10 of measured over nominal, paired over seeds (95 percent t interval over seeds)
 
 | model | baseline | n_train | 1e-1 | 1e-2 | 1e-3 | 1e-4 |
 |---|---|---|---|---|---|---|
-| gauss | plugin_gauss | 1000000 | -0.01 (-0.01) | -0.00 (-0.01 to +0.00) | +0.03 (+0.03 to +0.04) | +0.11 (+0.10 to +0.11) |
-| k2 | plugin_compound | 1000000 | +0.03 (+0.03 to +0.04) | +0.05 (+0.04 to +0.07) | -0.06 (-0.09 to -0.00) | -0.31 (-0.40 to -0.22) |
+| gauss | plugin_gauss | 1000000 | -0.01 (-0.02 to -0.01) | -0.00 (-0.02 to +0.01) | +0.03 (+0.01 to +0.05) | +0.11 (+0.10 to +0.12) |
+| k2 | plugin_compound | 1000000 | +0.03 (+0.03 to +0.04) | +0.05 (+0.02 to +0.08) | -0.06 (-0.18 to +0.06) | -0.31 (-0.53 to -0.09) |
 
 E1 integration check
 

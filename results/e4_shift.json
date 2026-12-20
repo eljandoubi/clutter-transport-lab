@@ -11,11 +11,14 @@
    "rk_steps": 8,
    "quick": false
   },
-  "target_doppler": 1.0,
+  "doppler": {
+   "target": 1.0,
+   "ridge": 0.0
+  },
   "cells_per_window": 16,
   "cells_per_scene": 64,
   "contaminated_cells": 2,
-  "load_average_1min": 4.56
+  "load_average_1min": 3.8
  },
  "records": [
   {
@@ -49,31 +52,49 @@
      "oracle_energy": 0.998832,
      "plugin_energy": 0.9988435,
      "learned_energy": 0.997561
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.82071275,
+     "plugin_energy": 0.8238195,
+     "learned_energy": 0.85692225,
+     "oracle_mf": 0.970512
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.9932345,
+     "plugin_energy": 0.99369575,
+     "learned_energy": 0.99620425,
+     "oracle_mf": 0.9999675
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 0.9999945,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.99992,
-     "plugin_energy": 0.999924,
+     "plugin_gauss": 0.999924,
      "learned_energy": 0.99998
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.998964,
-     "plugin_energy": 0.999116,
+     "plugin_gauss": 0.999116,
      "learned_energy": 0.999248
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.3
+   "seconds": 4.5
   },
   {
    "model": "gauss",
@@ -106,31 +127,49 @@
      "oracle_energy": 0.99802,
      "plugin_energy": 0.9980355,
      "learned_energy": 0.99718225
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.80222875,
+     "plugin_energy": 0.80000875,
+     "learned_energy": 0.842245,
+     "oracle_mf": 0.97026475
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.993009,
+     "plugin_energy": 0.99276375,
+     "learned_energy": 0.99727825,
+     "oracle_mf": 0.9999745
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 1.0,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.999932,
-     "plugin_energy": 0.999948,
+     "plugin_gauss": 0.999948,
      "learned_energy": 0.999924
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.998836,
-     "plugin_energy": 0.998732,
+     "plugin_gauss": 0.998732,
      "learned_energy": 0.998636
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.5
+   "seconds": 5.0
   },
   {
    "model": "gauss",
@@ -163,31 +202,49 @@
      "oracle_energy": 0.998173,
      "plugin_energy": 0.99820975,
      "learned_energy": 0.996982
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.81865175,
+     "plugin_energy": 0.81472775,
+     "learned_energy": 0.84122725,
+     "oracle_mf": 0.97060325
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.99402675,
+     "plugin_energy": 0.9936285,
+     "learned_energy": 0.995148,
+     "oracle_mf": 0.9999405
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 1.0,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.999992,
+     "plugin_gauss": 0.999992,
      "learned_energy": 0.999996
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.99834,
-     "plugin_energy": 0.998548,
+     "plugin_gauss": 0.998548,
      "learned_energy": 0.998568
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.4
+   "seconds": 4.5
   },
   {
    "model": "gauss",
@@ -220,31 +277,49 @@
      "oracle_energy": 0.9988435,
      "plugin_energy": 0.9988285,
      "learned_energy": 0.99773
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.81807175,
+     "plugin_energy": 0.8156435,
+     "learned_energy": 0.85049425,
+     "oracle_mf": 0.970706
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.99474525,
+     "plugin_energy": 0.99427775,
+     "learned_energy": 0.99671625,
+     "oracle_mf": 0.99996075
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 1.0,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.999976,
-     "plugin_energy": 0.999976,
+     "plugin_gauss": 0.999976,
      "learned_energy": 1.0
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999068,
-     "plugin_energy": 0.999208,
+     "plugin_gauss": 0.999208,
      "learned_energy": 0.998984
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.2
+   "seconds": 4.2
   },
   {
    "model": "gauss",
@@ -277,31 +352,49 @@
      "oracle_energy": 0.998952,
      "plugin_energy": 0.9989205,
      "learned_energy": 0.9983505
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.8112025,
+     "plugin_energy": 0.80959175,
+     "learned_energy": 0.8362575,
+     "oracle_mf": 0.97015925
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.9939865,
+     "plugin_energy": 0.9937525,
+     "learned_energy": 0.994738,
+     "oracle_mf": 0.99997725
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 1.0,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.999956,
-     "plugin_energy": 0.999948,
+     "plugin_gauss": 0.999948,
      "learned_energy": 0.999948
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.998208,
-     "plugin_energy": 0.998236,
+     "plugin_gauss": 0.998236,
      "learned_energy": 0.998008
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.0
+   "seconds": 4.3
   },
   {
    "model": "gauss",
@@ -334,31 +427,49 @@
      "oracle_energy": 0.998832,
      "plugin_energy": 0.99882525,
      "learned_energy": 0.9988525
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.82071275,
+     "plugin_energy": 0.82102925,
+     "learned_energy": 0.81815725,
+     "oracle_mf": 0.970512
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.9932345,
+     "plugin_energy": 0.993291,
+     "learned_energy": 0.991938,
+     "oracle_mf": 0.9999675
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 1.0,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.99992,
-     "plugin_energy": 0.999924,
+     "plugin_gauss": 0.999924,
      "learned_energy": 0.999948
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.998964,
-     "plugin_energy": 0.99902,
+     "plugin_gauss": 0.99902,
      "learned_energy": 0.999152
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.1
+   "seconds": 4.3
   },
   {
    "model": "gauss",
@@ -391,31 +502,49 @@
      "oracle_energy": 0.99802,
      "plugin_energy": 0.998029,
      "learned_energy": 0.99790075
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.80222875,
+     "plugin_energy": 0.80200725,
+     "learned_energy": 0.80094275,
+     "oracle_mf": 0.97026475
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.993009,
+     "plugin_energy": 0.99299975,
+     "learned_energy": 0.99075625,
+     "oracle_mf": 0.9999745
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 0.9999995,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.999932,
-     "plugin_energy": 0.999928,
+     "plugin_gauss": 0.999928,
      "learned_energy": 0.99992
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.998836,
-     "plugin_energy": 0.998884,
+     "plugin_gauss": 0.998884,
      "learned_energy": 0.999156
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.1
+   "seconds": 4.3
   },
   {
    "model": "gauss",
@@ -448,31 +577,49 @@
      "oracle_energy": 0.998173,
      "plugin_energy": 0.99817475,
      "learned_energy": 0.99801125
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.81865175,
+     "plugin_energy": 0.8200275,
+     "learned_energy": 0.80766775,
+     "oracle_mf": 0.97060325
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.99402675,
+     "plugin_energy": 0.99419075,
+     "learned_energy": 0.9907085,
+     "oracle_mf": 0.9999405
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 1.0,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 0.999996
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.99834,
-     "plugin_energy": 0.9984,
+     "plugin_gauss": 0.9984,
      "learned_energy": 0.99852
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.2
+   "seconds": 4.8
   },
   {
    "model": "gauss",
@@ -505,31 +652,49 @@
      "oracle_energy": 0.9988435,
      "plugin_energy": 0.9988585,
      "learned_energy": 0.99873175
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.81807175,
+     "plugin_energy": 0.81890975,
+     "learned_energy": 0.81068525,
+     "oracle_mf": 0.970706
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.99474525,
+     "plugin_energy": 0.9948185,
+     "learned_energy": 0.99127625,
+     "oracle_mf": 0.99996075
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 1.0,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.999976,
-     "plugin_energy": 0.999976,
+     "plugin_gauss": 0.999976,
      "learned_energy": 0.999984
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999068,
-     "plugin_energy": 0.999136,
+     "plugin_gauss": 0.999136,
      "learned_energy": 0.999216
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.2
+   "seconds": 4.3
   },
   {
    "model": "gauss",
@@ -562,31 +727,49 @@
      "oracle_energy": 0.998952,
      "plugin_energy": 0.99894925,
      "learned_energy": 0.998856
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.8112025,
+     "plugin_energy": 0.81097775,
+     "learned_energy": 0.805542,
+     "oracle_mf": 0.97015925
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.9939865,
+     "plugin_energy": 0.9939135,
+     "learned_energy": 0.98940775,
+     "oracle_mf": 0.99997725
+    },
+    "ridge_16db": {
+     "oracle_energy": 1.0,
+     "plugin_energy": 1.0,
+     "learned_energy": 1.0,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.999956,
-     "plugin_energy": 0.99996,
+     "plugin_gauss": 0.99996,
      "learned_energy": 0.999936
     },
     "rho_0.9": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.998208,
-     "plugin_energy": 0.998164,
+     "plugin_gauss": 0.998164,
      "learned_energy": 0.998144
     },
     "texture_k05": {
      "oracle_energy": 1.0,
-     "plugin_energy": 1.0,
+     "plugin_gauss": 1.0,
      "learned_energy": 1.0
     }
    },
-   "seconds": 3.3
+   "seconds": 4.2
   },
   {
    "model": "k2",
@@ -619,31 +802,53 @@
      "oracle_energy": 0.848913,
      "plugin_energy": 0.84917675,
      "learned_energy": 0.8271315
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.56097175,
+     "plugin_energy": 0.56072575,
+     "learned_energy": 0.56439175,
+     "oracle_mf": 0.889038
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.7390325,
+     "plugin_energy": 0.7379935,
+     "learned_energy": 0.803193,
+     "oracle_mf": 0.99723325
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.986617,
+     "plugin_energy": 0.986179,
+     "learned_energy": 0.99808925,
+     "oracle_mf": 0.99999525
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.94548,
-     "plugin_energy": 0.4506,
-     "learned_energy": 0.991108
+     "plugin_gauss": 0.4506,
+     "learned_energy": 0.991108,
+     "plugin_compound": 0.948256
     },
     "rho_0.9": {
      "oracle_energy": 0.995476,
-     "plugin_energy": 0.997852,
-     "learned_energy": 0.99972
+     "plugin_gauss": 0.997852,
+     "learned_energy": 0.99972,
+     "plugin_compound": 0.994748
     },
     "texture_gauss": {
      "oracle_energy": 0.9997,
-     "plugin_energy": 0.001016,
-     "learned_energy": 0.991736
+     "plugin_gauss": 0.001016,
+     "learned_energy": 0.991736,
+     "plugin_compound": 0.999756
     },
     "texture_k05": {
      "oracle_energy": 0.998476,
-     "plugin_energy": 0.991416,
-     "learned_energy": 0.99852
+     "plugin_gauss": 0.991416,
+     "learned_energy": 0.99852,
+     "plugin_compound": 0.998212
     }
    },
-   "seconds": 3.8
+   "seconds": 5.2
   },
   {
    "model": "k2",
@@ -676,31 +881,53 @@
      "oracle_energy": 0.82520525,
      "plugin_energy": 0.82519925,
      "learned_energy": 0.8106295
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.548756,
+     "plugin_energy": 0.54817175,
+     "learned_energy": 0.54701325,
+     "oracle_mf": 0.89559675
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.73687975,
+     "plugin_energy": 0.73540025,
+     "learned_energy": 0.7540055,
+     "oracle_mf": 0.996683
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.98658775,
+     "plugin_energy": 0.98633975,
+     "learned_energy": 0.99463075,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.937084,
-     "plugin_energy": 0.4263,
-     "learned_energy": 0.990024
+     "plugin_gauss": 0.4263,
+     "learned_energy": 0.990024,
+     "plugin_compound": 0.9384
     },
     "rho_0.9": {
      "oracle_energy": 0.998424,
-     "plugin_energy": 0.998156,
-     "learned_energy": 0.999948
+     "plugin_gauss": 0.998156,
+     "learned_energy": 0.999948,
+     "plugin_compound": 0.998332
     },
     "texture_gauss": {
      "oracle_energy": 0.999988,
-     "plugin_energy": 0.000612,
-     "learned_energy": 0.9948
+     "plugin_gauss": 0.000612,
+     "learned_energy": 0.9948,
+     "plugin_compound": 0.999988
     },
     "texture_k05": {
      "oracle_energy": 0.999492,
-     "plugin_energy": 0.994808,
-     "learned_energy": 0.999756
+     "plugin_gauss": 0.994808,
+     "learned_energy": 0.999756,
+     "plugin_compound": 0.999364
     }
    },
-   "seconds": 3.7
+   "seconds": 5.4
   },
   {
    "model": "k2",
@@ -733,31 +960,53 @@
      "oracle_energy": 0.83980075,
      "plugin_energy": 0.839213,
      "learned_energy": 0.822117
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.54458525,
+     "plugin_energy": 0.5438025,
+     "learned_energy": 0.55569525,
+     "oracle_mf": 0.895405
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.7277325,
+     "plugin_energy": 0.7247985,
+     "learned_energy": 0.80805625,
+     "oracle_mf": 0.9961355
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.98459775,
+     "plugin_energy": 0.98398075,
+     "learned_energy": 0.9985915,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.9341,
-     "plugin_energy": 0.382316,
-     "learned_energy": 0.985048
+     "plugin_gauss": 0.382316,
+     "learned_energy": 0.985048,
+     "plugin_compound": 0.922304
     },
     "rho_0.9": {
      "oracle_energy": 0.997044,
-     "plugin_energy": 0.99826,
-     "learned_energy": 0.999964
+     "plugin_gauss": 0.99826,
+     "learned_energy": 0.999964,
+     "plugin_compound": 0.9981
     },
     "texture_gauss": {
      "oracle_energy": 0.999712,
-     "plugin_energy": 0.001068,
-     "learned_energy": 0.989464
+     "plugin_gauss": 0.001068,
+     "learned_energy": 0.989464,
+     "plugin_compound": 0.999628
     },
     "texture_k05": {
      "oracle_energy": 0.99862,
-     "plugin_energy": 0.99268,
-     "learned_energy": 0.998608
+     "plugin_gauss": 0.99268,
+     "learned_energy": 0.998608,
+     "plugin_compound": 0.998932
     }
    },
-   "seconds": 3.7
+   "seconds": 5.2
   },
   {
    "model": "k2",
@@ -790,31 +1039,53 @@
      "oracle_energy": 0.832316,
      "plugin_energy": 0.83234975,
      "learned_energy": 0.811476
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.5507085,
+     "plugin_energy": 0.5525075,
+     "learned_energy": 0.554178,
+     "oracle_mf": 0.89326775
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.73949475,
+     "plugin_energy": 0.745474,
+     "learned_energy": 0.748114,
+     "oracle_mf": 0.99643275
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.98238075,
+     "plugin_energy": 0.98384525,
+     "learned_energy": 0.992031,
+     "oracle_mf": 0.9999995
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.947416,
-     "plugin_energy": 0.445712,
-     "learned_energy": 0.991296
+     "plugin_gauss": 0.445712,
+     "learned_energy": 0.991296,
+     "plugin_compound": 0.951568
     },
     "rho_0.9": {
      "oracle_energy": 0.997468,
-     "plugin_energy": 0.997456,
-     "learned_energy": 0.999652
+     "plugin_gauss": 0.997456,
+     "learned_energy": 0.999652,
+     "plugin_compound": 0.996976
     },
     "texture_gauss": {
      "oracle_energy": 0.999896,
-     "plugin_energy": 0.000636,
-     "learned_energy": 0.993348
+     "plugin_gauss": 0.000636,
+     "learned_energy": 0.993348,
+     "plugin_compound": 0.999908
     },
     "texture_k05": {
      "oracle_energy": 0.99884,
-     "plugin_energy": 0.992124,
-     "learned_energy": 0.99904
+     "plugin_gauss": 0.992124,
+     "learned_energy": 0.99904,
+     "plugin_compound": 0.998748
     }
    },
-   "seconds": 3.8
+   "seconds": 5.5
   },
   {
    "model": "k2",
@@ -847,31 +1118,53 @@
      "oracle_energy": 0.8322885,
      "plugin_energy": 0.8321895,
      "learned_energy": 0.816928
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.55515,
+     "plugin_energy": 0.5551715,
+     "learned_energy": 0.54866875,
+     "oracle_mf": 0.8940575
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.72928825,
+     "plugin_energy": 0.72982025,
+     "learned_energy": 0.74752675,
+     "oracle_mf": 0.99602825
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.98250875,
+     "plugin_energy": 0.98257075,
+     "learned_energy": 0.98919325,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.946412,
-     "plugin_energy": 0.440092,
-     "learned_energy": 0.992564
+     "plugin_gauss": 0.440092,
+     "learned_energy": 0.992564,
+     "plugin_compound": 0.951488
     },
     "rho_0.9": {
      "oracle_energy": 0.99774,
-     "plugin_energy": 0.997176,
-     "learned_energy": 0.999696
+     "plugin_gauss": 0.997176,
+     "learned_energy": 0.999696,
+     "plugin_compound": 0.997324
     },
     "texture_gauss": {
      "oracle_energy": 0.999956,
-     "plugin_energy": 0.00044,
-     "learned_energy": 0.996308
+     "plugin_gauss": 0.00044,
+     "learned_energy": 0.996308,
+     "plugin_compound": 0.999988
     },
     "texture_k05": {
      "oracle_energy": 0.99906,
-     "plugin_energy": 0.995432,
-     "learned_energy": 0.998644
+     "plugin_gauss": 0.995432,
+     "learned_energy": 0.998644,
+     "plugin_compound": 0.99894
     }
    },
-   "seconds": 3.6
+   "seconds": 5.1
   },
   {
    "model": "k2",
@@ -904,31 +1197,53 @@
      "oracle_energy": 0.848913,
      "plugin_energy": 0.84896375,
      "learned_energy": 0.84114225
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.56097175,
+     "plugin_energy": 0.560442,
+     "learned_energy": 0.52223525,
+     "oracle_mf": 0.889038
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.7390325,
+     "plugin_energy": 0.73682925,
+     "learned_energy": 0.62245575,
+     "oracle_mf": 0.99723325
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.986617,
+     "plugin_energy": 0.98610275,
+     "learned_energy": 0.964927,
+     "oracle_mf": 0.99999525
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.94548,
-     "plugin_energy": 0.438588,
-     "learned_energy": 0.987912
+     "plugin_gauss": 0.438588,
+     "learned_energy": 0.987912,
+     "plugin_compound": 0.947448
     },
     "rho_0.9": {
      "oracle_energy": 0.995476,
-     "plugin_energy": 0.997916,
-     "learned_energy": 0.999976
+     "plugin_gauss": 0.997916,
+     "learned_energy": 0.999976,
+     "plugin_compound": 0.9953
     },
     "texture_gauss": {
      "oracle_energy": 0.9997,
-     "plugin_energy": 0.000912,
-     "learned_energy": 0.993392
+     "plugin_gauss": 0.000912,
+     "learned_energy": 0.993392,
+     "plugin_compound": 0.999752
     },
     "texture_k05": {
      "oracle_energy": 0.998476,
-     "plugin_energy": 0.99134,
-     "learned_energy": 0.999452
+     "plugin_gauss": 0.99134,
+     "learned_energy": 0.999452,
+     "plugin_compound": 0.998396
     }
    },
-   "seconds": 3.6
+   "seconds": 5.3
   },
   {
    "model": "k2",
@@ -961,31 +1276,53 @@
      "oracle_energy": 0.82520525,
      "plugin_energy": 0.82518325,
      "learned_energy": 0.8145135
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.548756,
+     "plugin_energy": 0.5488,
+     "learned_energy": 0.5034165,
+     "oracle_mf": 0.89559675
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.73687975,
+     "plugin_energy": 0.73708975,
+     "learned_energy": 0.60304675,
+     "oracle_mf": 0.996683
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.98658775,
+     "plugin_energy": 0.9866585,
+     "learned_energy": 0.93985225,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.937084,
-     "plugin_energy": 0.433832,
-     "learned_energy": 0.98358
+     "plugin_gauss": 0.433832,
+     "learned_energy": 0.98358,
+     "plugin_compound": 0.937856
     },
     "rho_0.9": {
      "oracle_energy": 0.998424,
-     "plugin_energy": 0.998116,
-     "learned_energy": 0.999968
+     "plugin_gauss": 0.998116,
+     "learned_energy": 0.999968,
+     "plugin_compound": 0.998348
     },
     "texture_gauss": {
      "oracle_energy": 0.999988,
-     "plugin_energy": 0.000636,
-     "learned_energy": 0.993236
+     "plugin_gauss": 0.000636,
+     "learned_energy": 0.993236,
+     "plugin_compound": 0.999992
     },
     "texture_k05": {
      "oracle_energy": 0.999492,
-     "plugin_energy": 0.995092,
-     "learned_energy": 0.999824
+     "plugin_gauss": 0.995092,
+     "learned_energy": 0.999824,
+     "plugin_compound": 0.999488
     }
    },
-   "seconds": 3.7
+   "seconds": 5.3
   },
   {
    "model": "k2",
@@ -1018,31 +1355,53 @@
      "oracle_energy": 0.83980075,
      "plugin_energy": 0.83961975,
      "learned_energy": 0.827802
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.54458525,
+     "plugin_energy": 0.5445905,
+     "learned_energy": 0.50059125,
+     "oracle_mf": 0.895405
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.7277325,
+     "plugin_energy": 0.72796325,
+     "learned_energy": 0.603827,
+     "oracle_mf": 0.9961355
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.98459775,
+     "plugin_energy": 0.98471575,
+     "learned_energy": 0.96010075,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.9341,
-     "plugin_energy": 0.431296,
-     "learned_energy": 0.983932
+     "plugin_gauss": 0.431296,
+     "learned_energy": 0.983932,
+     "plugin_compound": 0.934044
     },
     "rho_0.9": {
      "oracle_energy": 0.997044,
-     "plugin_energy": 0.998144,
-     "learned_energy": 0.999992
+     "plugin_gauss": 0.998144,
+     "learned_energy": 0.999992,
+     "plugin_compound": 0.996984
     },
     "texture_gauss": {
      "oracle_energy": 0.999712,
-     "plugin_energy": 0.00114,
-     "learned_energy": 0.994384
+     "plugin_gauss": 0.00114,
+     "learned_energy": 0.994384,
+     "plugin_compound": 0.999712
     },
     "texture_k05": {
      "oracle_energy": 0.99862,
-     "plugin_energy": 0.993328,
-     "learned_energy": 0.999288
+     "plugin_gauss": 0.993328,
+     "learned_energy": 0.999288,
+     "plugin_compound": 0.998608
     }
    },
-   "seconds": 3.8
+   "seconds": 5.3
   },
   {
    "model": "k2",
@@ -1075,31 +1434,53 @@
      "oracle_energy": 0.832316,
      "plugin_energy": 0.83225325,
      "learned_energy": 0.82654225
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.5507085,
+     "plugin_energy": 0.55062175,
+     "learned_energy": 0.51143925,
+     "oracle_mf": 0.89326775
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.73949475,
+     "plugin_energy": 0.73929075,
+     "learned_energy": 0.60174175,
+     "oracle_mf": 0.99643275
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.98238075,
+     "plugin_energy": 0.98234325,
+     "learned_energy": 0.92970325,
+     "oracle_mf": 0.9999995
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.947416,
-     "plugin_energy": 0.420216,
-     "learned_energy": 0.984848
+     "plugin_gauss": 0.420216,
+     "learned_energy": 0.984848,
+     "plugin_compound": 0.948452
     },
     "rho_0.9": {
      "oracle_energy": 0.997468,
-     "plugin_energy": 0.997708,
-     "learned_energy": 0.999944
+     "plugin_gauss": 0.997708,
+     "learned_energy": 0.999944,
+     "plugin_compound": 0.9974
     },
     "texture_gauss": {
      "oracle_energy": 0.999896,
-     "plugin_energy": 0.000616,
-     "learned_energy": 0.990648
+     "plugin_gauss": 0.000616,
+     "learned_energy": 0.990648,
+     "plugin_compound": 0.999896
     },
     "texture_k05": {
      "oracle_energy": 0.99884,
-     "plugin_energy": 0.991708,
-     "learned_energy": 0.99898
+     "plugin_gauss": 0.991708,
+     "learned_energy": 0.99898,
+     "plugin_compound": 0.998776
     }
    },
-   "seconds": 3.8
+   "seconds": 5.3
   },
   {
    "model": "k2",
@@ -1132,31 +1513,53 @@
      "oracle_energy": 0.8322885,
      "plugin_energy": 0.832289,
      "learned_energy": 0.82044075
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.55515,
+     "plugin_energy": 0.5549385,
+     "learned_energy": 0.52149875,
+     "oracle_mf": 0.8940575
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.72928825,
+     "plugin_energy": 0.727998,
+     "learned_energy": 0.592573,
+     "oracle_mf": 0.99602825
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.98250875,
+     "plugin_energy": 0.9821755,
+     "learned_energy": 0.928119,
+     "oracle_mf": 1.0
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.946412,
-     "plugin_energy": 0.4201,
-     "learned_energy": 0.986232
+     "plugin_gauss": 0.4201,
+     "learned_energy": 0.986232,
+     "plugin_compound": 0.947224
     },
     "rho_0.9": {
      "oracle_energy": 0.99774,
-     "plugin_energy": 0.997356,
-     "learned_energy": 0.999952
+     "plugin_gauss": 0.997356,
+     "learned_energy": 0.999952,
+     "plugin_compound": 0.997776
     },
     "texture_gauss": {
      "oracle_energy": 0.999956,
-     "plugin_energy": 0.000512,
-     "learned_energy": 0.99302
+     "plugin_gauss": 0.000512,
+     "learned_energy": 0.99302,
+     "plugin_compound": 0.999964
     },
     "texture_k05": {
      "oracle_energy": 0.99906,
-     "plugin_energy": 0.995012,
-     "learned_energy": 0.999236
+     "plugin_gauss": 0.995012,
+     "learned_energy": 0.999236,
+     "plugin_compound": 0.999032
     }
    },
-   "seconds": 3.8
+   "seconds": 5.3
   },
   {
    "model": "k05",
@@ -1189,31 +1592,53 @@
      "oracle_energy": 0.6675625,
      "plugin_energy": 0.667652,
      "learned_energy": 0.65851625
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.51218325,
+     "plugin_energy": 0.5128525,
+     "learned_energy": 0.50924125,
+     "oracle_mf": 0.777316
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.5612045,
+     "plugin_energy": 0.56251875,
+     "learned_energy": 0.5483485,
+     "oracle_mf": 0.95599825
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.785562,
+     "plugin_energy": 0.7883025,
+     "learned_energy": 0.83987375,
+     "oracle_mf": 0.99642175
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.728984,
-     "plugin_energy": 0.194984,
-     "learned_energy": 0.905128
+     "plugin_gauss": 0.194984,
+     "learned_energy": 0.905128,
+     "plugin_compound": 0.72558
     },
     "rho_0.9": {
      "oracle_energy": 0.87824,
-     "plugin_energy": 0.90678,
-     "learned_energy": 0.997244
+     "plugin_gauss": 0.90678,
+     "learned_energy": 0.997244,
+     "plugin_compound": 0.882496
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.99948
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.99948,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999972,
-     "plugin_energy": 0.006412,
-     "learned_energy": 0.901008
+     "plugin_gauss": 0.006412,
+     "learned_energy": 0.901008,
+     "plugin_compound": 0.999976
     }
    },
-   "seconds": 3.3
+   "seconds": 5.0
   },
   {
    "model": "k05",
@@ -1246,31 +1671,53 @@
      "oracle_energy": 0.67107325,
      "plugin_energy": 0.67125325,
      "learned_energy": 0.6613965
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.5218385,
+     "plugin_energy": 0.5209155,
+     "learned_energy": 0.51700975,
+     "oracle_mf": 0.77353475
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.57369475,
+     "plugin_energy": 0.57058675,
+     "learned_energy": 0.55616775,
+     "oracle_mf": 0.95777525
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.79771425,
+     "plugin_energy": 0.78841725,
+     "learned_energy": 0.852338,
+     "oracle_mf": 0.99881825
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.711844,
-     "plugin_energy": 0.218288,
-     "learned_energy": 0.906928
+     "plugin_gauss": 0.218288,
+     "learned_energy": 0.906928,
+     "plugin_compound": 0.7129
     },
     "rho_0.9": {
      "oracle_energy": 0.867376,
-     "plugin_energy": 0.91466,
-     "learned_energy": 0.993676
+     "plugin_gauss": 0.91466,
+     "learned_energy": 0.993676,
+     "plugin_compound": 0.870032
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.999288
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.999288,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999964,
-     "plugin_energy": 0.005332,
-     "learned_energy": 0.895844
+     "plugin_gauss": 0.005332,
+     "learned_energy": 0.895844,
+     "plugin_compound": 0.999956
     }
    },
-   "seconds": 3.3
+   "seconds": 4.9
   },
   {
    "model": "k05",
@@ -1303,31 +1750,53 @@
      "oracle_energy": 0.68526675,
      "plugin_energy": 0.68495,
      "learned_energy": 0.67179425
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.51050375,
+     "plugin_energy": 0.5100415,
+     "learned_energy": 0.49964475,
+     "oracle_mf": 0.76866325
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.5640185,
+     "plugin_energy": 0.56303975,
+     "learned_energy": 0.5442645,
+     "oracle_mf": 0.96120075
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.79935075,
+     "plugin_energy": 0.79842275,
+     "learned_energy": 0.830104,
+     "oracle_mf": 0.998616
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.71216,
-     "plugin_energy": 0.210916,
-     "learned_energy": 0.887604
+     "plugin_gauss": 0.210916,
+     "learned_energy": 0.887604,
+     "plugin_compound": 0.683316
     },
     "rho_0.9": {
      "oracle_energy": 0.867816,
-     "plugin_energy": 0.912788,
-     "learned_energy": 0.994568
+     "plugin_gauss": 0.912788,
+     "learned_energy": 0.994568,
+     "plugin_compound": 0.888388
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.999352
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.999352,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999964,
-     "plugin_energy": 0.008048,
-     "learned_energy": 0.883212
+     "plugin_gauss": 0.008048,
+     "learned_energy": 0.883212,
+     "plugin_compound": 0.99994
     }
    },
-   "seconds": 4.0
+   "seconds": 4.9
   },
   {
    "model": "k05",
@@ -1360,31 +1829,53 @@
      "oracle_energy": 0.667664,
      "plugin_energy": 0.667978,
      "learned_energy": 0.660342
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.51066825,
+     "plugin_energy": 0.51092275,
+     "learned_energy": 0.51017075,
+     "oracle_mf": 0.7647415
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.55606675,
+     "plugin_energy": 0.55710225,
+     "learned_energy": 0.5486145,
+     "oracle_mf": 0.95534375
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.78714325,
+     "plugin_energy": 0.78845525,
+     "learned_energy": 0.81186575,
+     "oracle_mf": 0.99787525
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.71948,
-     "plugin_energy": 0.221368,
-     "learned_energy": 0.917712
+     "plugin_gauss": 0.221368,
+     "learned_energy": 0.917712,
+     "plugin_compound": 0.717872
     },
     "rho_0.9": {
      "oracle_energy": 0.87778,
-     "plugin_energy": 0.914484,
-     "learned_energy": 0.994536
+     "plugin_gauss": 0.914484,
+     "learned_energy": 0.994536,
+     "plugin_compound": 0.87778
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.999644
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.999644,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999948,
-     "plugin_energy": 0.0083,
-     "learned_energy": 0.913224
+     "plugin_gauss": 0.0083,
+     "learned_energy": 0.913224,
+     "plugin_compound": 0.99996
     }
    },
-   "seconds": 3.3
+   "seconds": 5.1
   },
   {
    "model": "k05",
@@ -1417,31 +1908,53 @@
      "oracle_energy": 0.67883375,
      "plugin_energy": 0.67890975,
      "learned_energy": 0.670132
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.5187535,
+     "plugin_energy": 0.5191695,
+     "learned_energy": 0.51843475,
+     "oracle_mf": 0.7771235
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.567229,
+     "plugin_energy": 0.565859,
+     "learned_energy": 0.55117925,
+     "oracle_mf": 0.95893825
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.799103,
+     "plugin_energy": 0.79583275,
+     "learned_energy": 0.83674,
+     "oracle_mf": 0.99693925
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.727052,
-     "plugin_energy": 0.203072,
-     "learned_energy": 0.913316
+     "plugin_gauss": 0.203072,
+     "learned_energy": 0.913316,
+     "plugin_compound": 0.721884
     },
     "rho_0.9": {
      "oracle_energy": 0.871292,
-     "plugin_energy": 0.914516,
-     "learned_energy": 0.997792
+     "plugin_gauss": 0.914516,
+     "learned_energy": 0.997792,
+     "plugin_compound": 0.875852
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.999924
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.999924,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.99996,
-     "plugin_energy": 0.006968,
-     "learned_energy": 0.915
+     "plugin_gauss": 0.006968,
+     "learned_energy": 0.915,
+     "plugin_compound": 0.999952
     }
    },
-   "seconds": 3.2
+   "seconds": 4.9
   },
   {
    "model": "k05",
@@ -1474,31 +1987,53 @@
      "oracle_energy": 0.6675625,
      "plugin_energy": 0.66741925,
      "learned_energy": 0.65286475
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.51218325,
+     "plugin_energy": 0.512517,
+     "learned_energy": 0.48278675,
+     "oracle_mf": 0.777316
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.5612045,
+     "plugin_energy": 0.56217325,
+     "learned_energy": 0.49408775,
+     "oracle_mf": 0.95599825
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.785562,
+     "plugin_energy": 0.78846325,
+     "learned_energy": 0.5805275,
+     "oracle_mf": 0.99642175
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.728984,
-     "plugin_energy": 0.19556,
-     "learned_energy": 0.859208
+     "plugin_gauss": 0.19556,
+     "learned_energy": 0.859208,
+     "plugin_compound": 0.731232
     },
     "rho_0.9": {
      "oracle_energy": 0.87824,
-     "plugin_energy": 0.906208,
-     "learned_energy": 0.996796
+     "plugin_gauss": 0.906208,
+     "learned_energy": 0.996796,
+     "plugin_compound": 0.875976
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.99938
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.99938,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999972,
-     "plugin_energy": 0.005584,
-     "learned_energy": 0.894808
+     "plugin_gauss": 0.005584,
+     "learned_energy": 0.894808,
+     "plugin_compound": 0.999972
     }
    },
-   "seconds": 3.4
+   "seconds": 5.1
   },
   {
    "model": "k05",
@@ -1531,31 +2066,53 @@
      "oracle_energy": 0.67107325,
      "plugin_energy": 0.6710985,
      "learned_energy": 0.66004525
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.5218385,
+     "plugin_energy": 0.5219335,
+     "learned_energy": 0.5062825,
+     "oracle_mf": 0.77353475
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.57369475,
+     "plugin_energy": 0.574648,
+     "learned_energy": 0.5049725,
+     "oracle_mf": 0.95777525
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.79771425,
+     "plugin_energy": 0.800568,
+     "learned_energy": 0.5811455,
+     "oracle_mf": 0.99881825
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.711844,
-     "plugin_energy": 0.2207,
-     "learned_energy": 0.861632
+     "plugin_gauss": 0.2207,
+     "learned_energy": 0.861632,
+     "plugin_compound": 0.714488
     },
     "rho_0.9": {
      "oracle_energy": 0.867376,
-     "plugin_energy": 0.912844,
-     "learned_energy": 0.996348
+     "plugin_gauss": 0.912844,
+     "learned_energy": 0.996348,
+     "plugin_compound": 0.862864
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.9987
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.9987,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999964,
-     "plugin_energy": 0.005356,
-     "learned_energy": 0.886008
+     "plugin_gauss": 0.005356,
+     "learned_energy": 0.886008,
+     "plugin_compound": 0.99998
     }
    },
-   "seconds": 3.4
+   "seconds": 4.9
   },
   {
    "model": "k05",
@@ -1588,31 +2145,53 @@
      "oracle_energy": 0.68526675,
      "plugin_energy": 0.68527675,
      "learned_energy": 0.6648215
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.51050375,
+     "plugin_energy": 0.51050575,
+     "learned_energy": 0.4835935,
+     "oracle_mf": 0.76866325
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.5640185,
+     "plugin_energy": 0.56444525,
+     "learned_energy": 0.47881925,
+     "oracle_mf": 0.96120075
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.79935075,
+     "plugin_energy": 0.80060725,
+     "learned_energy": 0.554651,
+     "oracle_mf": 0.998616
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.71216,
-     "plugin_energy": 0.213132,
-     "learned_energy": 0.878296
+     "plugin_gauss": 0.213132,
+     "learned_energy": 0.878296,
+     "plugin_compound": 0.720428
     },
     "rho_0.9": {
      "oracle_energy": 0.867816,
-     "plugin_energy": 0.912044,
-     "learned_energy": 0.99764
+     "plugin_gauss": 0.912044,
+     "learned_energy": 0.99764,
+     "plugin_compound": 0.859236
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.999568
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.999568,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999964,
-     "plugin_energy": 0.006512,
-     "learned_energy": 0.915032
+     "plugin_gauss": 0.006512,
+     "learned_energy": 0.915032,
+     "plugin_compound": 0.999964
     }
    },
-   "seconds": 3.4
+   "seconds": 5.1
   },
   {
    "model": "k05",
@@ -1645,31 +2224,53 @@
      "oracle_energy": 0.667664,
      "plugin_energy": 0.66776275,
      "learned_energy": 0.6571725
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.51066825,
+     "plugin_energy": 0.51050575,
+     "learned_energy": 0.4849135,
+     "oracle_mf": 0.7647415
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.55606675,
+     "plugin_energy": 0.5554075,
+     "learned_energy": 0.48701425,
+     "oracle_mf": 0.95534375
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.78714325,
+     "plugin_energy": 0.7852935,
+     "learned_energy": 0.55581,
+     "oracle_mf": 0.99787525
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.71948,
-     "plugin_energy": 0.222104,
-     "learned_energy": 0.853184
+     "plugin_gauss": 0.222104,
+     "learned_energy": 0.853184,
+     "plugin_compound": 0.715016
     },
     "rho_0.9": {
      "oracle_energy": 0.87778,
-     "plugin_energy": 0.913632,
-     "learned_energy": 0.996408
+     "plugin_gauss": 0.913632,
+     "learned_energy": 0.996408,
+     "plugin_compound": 0.881636
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.999256
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.999256,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.999948,
-     "plugin_energy": 0.008356,
-     "learned_energy": 0.882324
+     "plugin_gauss": 0.008356,
+     "learned_energy": 0.882324,
+     "plugin_compound": 0.999948
     }
    },
-   "seconds": 3.5
+   "seconds": 5.1
   },
   {
    "model": "k05",
@@ -1702,31 +2303,53 @@
      "oracle_energy": 0.67883375,
      "plugin_energy": 0.678784,
      "learned_energy": 0.66241775
+    },
+    "ridge_8db": {
+     "oracle_energy": 0.5187535,
+     "plugin_energy": 0.5188195,
+     "learned_energy": 0.487536,
+     "oracle_mf": 0.7771235
+    },
+    "ridge_12db": {
+     "oracle_energy": 0.567229,
+     "plugin_energy": 0.5667045,
+     "learned_energy": 0.48911075,
+     "oracle_mf": 0.95893825
+    },
+    "ridge_16db": {
+     "oracle_energy": 0.799103,
+     "plugin_energy": 0.797115,
+     "learned_energy": 0.55226775,
+     "oracle_mf": 0.99693925
     }
    },
    "scene": {
     "rho_0.7": {
      "oracle_energy": 0.727052,
-     "plugin_energy": 0.202568,
-     "learned_energy": 0.862676
+     "plugin_gauss": 0.202568,
+     "learned_energy": 0.862676,
+     "plugin_compound": 0.725636
     },
     "rho_0.9": {
      "oracle_energy": 0.871292,
-     "plugin_energy": 0.913532,
-     "learned_energy": 0.998632
+     "plugin_gauss": 0.913532,
+     "learned_energy": 0.998632,
+     "plugin_compound": 0.873388
     },
     "texture_gauss": {
      "oracle_energy": 1.0,
-     "plugin_energy": 0.0,
-     "learned_energy": 0.999672
+     "plugin_gauss": 0.0,
+     "learned_energy": 0.999672,
+     "plugin_compound": 1.0
     },
     "texture_k2": {
      "oracle_energy": 0.99996,
-     "plugin_energy": 0.007168,
-     "learned_energy": 0.886052
+     "plugin_gauss": 0.007168,
+     "learned_energy": 0.886052,
+     "plugin_compound": 0.99996
     }
    },
-   "seconds": 3.4
+   "seconds": 5.0
   }
  ]
 }
