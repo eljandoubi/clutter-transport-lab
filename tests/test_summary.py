@@ -8,6 +8,7 @@ from clutter_transport.summary import (
     log_ratio,
     loss_error_correlation,
     power_rows,
+    selected_rows,
     shift_rows,
 )
 
@@ -185,3 +186,20 @@ def test_ablation_rows_follow_the_variant_order_and_average_seeds():
     assert wide["ratio_min"][1] == 1.0 and math.isclose(wide["ratio_max"][1], 3.0)
     # 130 and 30 of 1000 exclude 0.1 and 0.01, the other seed covers both
     assert wide["covered"] == [1, 1]
+
+
+def test_selected_rows_take_the_checkpoint_of_lowest_loss_in_each_run():
+    base = {"model": "gauss", "n_train": 100, "levels": [0.1, 0.01], "n_test": 1000}
+    records = [
+        base
+        | {"seed": 0, "learned": {"5": [100, 10], "9": [300, 90]}}
+        | {"fm_loss": {"5": 1.0, "9": 2.0}},
+        base
+        | {"seed": 1, "learned": {"5": [300, 90], "9": [110, 12]}}
+        | {"fm_loss": {"5": 2.0, "9": 1.0}},
+    ]
+    (row,) = selected_rows(records)
+    assert row["selected_steps"] == [5, 9]
+    assert math.isclose(row["ratio_mean"][0], 1.05)
+    assert math.isclose(row["ratio_mean"][1], 1.1)
+    assert row["covered"] == [2, 2]

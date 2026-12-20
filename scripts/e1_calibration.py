@@ -51,7 +51,7 @@ def integration_check(net, clutter, n: int) -> dict:
         out["by_steps"][str(k)] = {
             "median_rel_error": float(np.median(rel)),
             "max_rel_error": float(rel.max()),
-            "tail_max_rel_error": float(rel[tail].max()),
+            "tail_max_rel_error": float(rel[tail].max()) if tail.any() else 0.0,
             "counts": exceedance_counts(energy, thr).tolist(),
         }
     return out

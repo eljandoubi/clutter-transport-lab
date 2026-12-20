@@ -18,6 +18,7 @@ from clutter_transport.summary import (
     loss_error_correlation,
     loss_error_points,
     power_rows,
+    selected_rows,
     shift_rows,
 )
 
@@ -152,6 +153,22 @@ def e2_tables(data: dict, out: Path) -> list[str]:
         loss_name = "excess loss" if model in optimum else "loss"
         header = ["n_train", "steps"] + [f"log10 ratio {n}" for n in names]
         text.append(f"E2 {model}\n\n{md_table(header + [loss_name], table)}")
+    selected = selected_rows(data["records"])
+    flat = [{k: v for k, v in r.items() if not isinstance(v, list)} for r in selected]
+    write_csv(out / "e2_selected.csv", flat)
+    table = []
+    for r in selected:
+        cells = [
+            f"{r['ratio_mean'][i]:.2f} ({span(r['ratio_min'][i], r['ratio_max'][i])}) "
+            f"{r['covered'][i]}/{r['n_seeds']}"
+            for i in range(len(names))
+        ]
+        steps = " ".join(str(s) for s in r["selected_steps"])
+        table.append([r["model"], r["n_train"]] + cells + [steps])
+    header = ["model", "n_train"] + names + ["steps picked per seed"]
+    text.append(
+        "E2 checkpoint of the lowest validation loss\n\n" + md_table(header, table)
+    )
     text.append(
         "E2 rank correlation of loss and error\n\n" + json.dumps(corr, indent=1)
     )

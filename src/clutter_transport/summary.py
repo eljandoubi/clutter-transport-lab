@@ -99,6 +99,35 @@ def budget_rows(records: list[dict], optimum: dict, n_levels: int = 3) -> list[d
     return rows
 
 
+def selected_rows(records: list[dict]) -> list[dict]:
+    """Per model and n_train: rates at the checkpoint of lowest validation loss."""
+    groups = defaultdict(list)
+    for r in records:
+        groups[(r["model"], r["n_train"])].append(r)
+    rows = []
+    for (model, n_train), items in sorted(
+        groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1])
+    ):
+        n_test, levels = items[0]["n_test"], np.array(items[0]["levels"])
+        picks = [min(r["fm_loss"], key=r["fm_loss"].get) for r in items]
+        counts = np.array([r["learned"][p] for r, p in zip(items, picks, strict=True)])
+        lo, hi = clopper_pearson(counts, n_test)
+        ratio = counts / n_test / levels
+        rows.append(
+            {
+                "model": model,
+                "n_train": n_train,
+                "n_seeds": len(items),
+                "selected_steps": [int(p) for p in picks],
+                "ratio_mean": ratio.mean(axis=0).tolist(),
+                "ratio_min": ratio.min(axis=0).tolist(),
+                "ratio_max": ratio.max(axis=0).tolist(),
+                "covered": np.sum((lo <= levels) & (levels <= hi), axis=0).tolist(),
+            }
+        )
+    return rows
+
+
 def loss_error_points(records: list[dict], model: str, n_levels: int = 3):
     """Held-out loss, mean absolute log-ratio and training size of every checkpoint."""
     losses, errors, sizes = [], [], []

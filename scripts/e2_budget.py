@@ -65,13 +65,13 @@ def main(argv=None) -> None:
     records = [r for r in old if r["n_test"] == args.n_test]
     seen = {(r["model"], r["n_train"], r["seed"]) for r in records}
     gauss = make_clutter("gauss", args.d)
-    gauss_x = torch.from_numpy(holdout(gauss, args.n_loss, "test"))
+    gauss_x = torch.from_numpy(holdout(gauss, args.n_loss, "validation"))
     field = gaussian_optimal_field(real_covariance(gauss))
     optimum = {"gauss": heldout_fm_loss(field, gauss_x)}
     exact = {"gauss": gaussian_optimal_loss(real_covariance(gauss))}
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)
-        loss_x = torch.from_numpy(holdout(clutter, args.n_loss, "test"))
+        loss_x = torch.from_numpy(holdout(clutter, args.n_loss, "validation"))
         for n in csv_ints(args.n_train):
             for seed in csv_ints(args.seeds):
                 if (model, n, seed) in seen:

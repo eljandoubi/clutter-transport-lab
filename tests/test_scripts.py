@@ -126,6 +126,7 @@ def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
     titles = ("E1 measured", "E1 integration check", "E2 k2", "E3 k05", "E4 gauss")
     for title in titles + ("E5 density error", "E6 gauss"):
         assert title in printed
+    assert "E2 checkpoint of the lowest validation loss" in printed
     tables = out / "tables"
     names = ("e1_calibration", "e2_budget", "e3_power", "e4_shift", "e5_density")
     for name in names + ("e6_ablation",):
