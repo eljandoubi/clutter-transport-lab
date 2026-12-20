@@ -45,7 +45,9 @@ def test_pilot_quick_scores_every_checkpoint(tmp_path):
 def test_e1_quick_counts_every_detector_and_resumes(dirs):
     out = quick(e1_calibration, dirs)
     path = out / "e1_calibration.json"
-    records = json.loads(path.read_text())["records"]
+    data = json.loads(path.read_text())
+    records = data["records"]
+    assert len(data["meta"]["plugin_expected_gauss"]["200"]) == 4
     assert len(records) == 6
     first = records[0]
     assert first["n_test"] == 2000 and len(first["oracle"]) == 4

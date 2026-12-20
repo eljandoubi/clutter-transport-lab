@@ -22,6 +22,7 @@ from clutter_transport.cli import (
 )
 from clutter_transport.detectors import exceedance_counts, latent_energy
 from clutter_transport.flow import load_net
+from clutter_transport.references import plugin_expected_pfa
 from clutter_transport.runs import (
     checkpoint_path,
     holdout,
@@ -84,6 +85,11 @@ def main(argv=None) -> None:
     if integration_path.exists():
         old = json.loads(integration_path.read_text())["rows"]
     integration = {(r["model"], r["n_train"]): r for r in old}
+    thresholds = reference_thresholds(args.d, LEVELS)
+    expected = {
+        str(n): plugin_expected_pfa(n, args.d, thresholds).tolist()
+        for n in csv_ints(args.n_train)
+    }
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)
         for n in csv_ints(args.n_train):
@@ -113,6 +119,7 @@ def main(argv=None) -> None:
                 meta = {
                     "options": describe_options(args),
                     "levels": list(LEVELS),
+                    "plugin_expected_gauss": expected,
                     **machine_state(),
                 }
                 write_json(path, {"meta": meta, "records": records})

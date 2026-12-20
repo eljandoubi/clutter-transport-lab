@@ -62,6 +62,8 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 
 def ratio_cell(r: dict) -> str:
     """Mean ratio, range over seeds and the number of seeds whose interval covers."""
+    if r["covered"] is None:
+        return f"{r['ratio_mean']:.2f}"
     rng = span(r["ratio_min"], r["ratio_max"])
     return f"{r['ratio_mean']:.2f} ({rng}) {r['covered']}/{r['n_seeds']}"
 
@@ -91,11 +93,25 @@ def ratio_tables(rows: list[dict], detectors, title: str) -> list[str]:
     return text
 
 
+def expected_rows(data: dict) -> list[dict]:
+    """Exact mean rate of the Gaussian plug-in, as rows without a spread."""
+    rows = []
+    for n_train, rates in data["meta"].get("plugin_expected_gauss", {}).items():
+        for level, rate in zip(data["meta"]["levels"], rates, strict=True):
+            ratio = rate / level
+            rows.append(
+                {"model": "gauss", "n_train": int(n_train), "detector": "plugin_exact"}
+                | {"level": level, "ratio_mean": ratio, "ratio_min": ratio}
+                | {"ratio_max": ratio, "covered": None, "n_seeds": None}
+            )
+    return rows
+
+
 def e1_tables(data: dict, step: int, out: Path) -> list[str]:
-    rows = calibration_rows(data["records"], DETECTORS_E1, step)
+    rows = calibration_rows(data["records"], DETECTORS_E1, step) + expected_rows(data)
     write_csv(out / "e1_calibration.csv", rows)
     title = "E1 measured over nominal false-alarm rate:"
-    return ratio_tables(rows, DETECTORS_E1, title)
+    return ratio_tables(rows, DETECTORS_E1 + ("plugin_exact",), title)
 
 
 def e1_integration_table(data: dict) -> str:
