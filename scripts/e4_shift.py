@@ -12,6 +12,7 @@ import numpy as np
 import train_flows
 from scipy import special
 
+from clutter_transport.calibration import LEVELS, plugin_state
 from clutter_transport.cli import (
     csv_ints,
     csv_strings,
@@ -28,7 +29,6 @@ from clutter_transport.clutter import (
     to_real,
 )
 from clutter_transport.detectors import (
-    covariance_estimate,
     ks_distance,
     latent_energy,
     matched_filter_statistics,
@@ -50,8 +50,8 @@ SCENE_CELLS = 64
 PATCH_SNR_DB = (8, 12, 16)
 OUTLIER_POWER = 4.0
 SHIFT_RHOS = (0.7, 0.9)
-TARGET_DOPPLER = 1.0
-ENERGY_DETECTORS = ("oracle_energy", "plugin_energy", "learned_energy")
+# Steering Doppler in radians per cell: the target cases use 1.0, the ridge cases 0.
+DOPPLER = {"target": 1.0, "ridge": 0.0}
 
 
 def cell_scores(x, clutter, cov_hat, net, rk_steps) -> dict:
@@ -72,32 +72,35 @@ def contaminate(clutter, cells, label, steering, rng) -> np.ndarray:
     if label == "power_x4":
         hit = hit * np.sqrt(OUTLIER_POWER)
     else:
-        hit = inject_target(clutter, hit, steering, int(label[7:-2]), rng)
+        hit = inject_target(clutter, hit, steering, int(label.split("_")[1][:-2]), rng)
     cells = cells.copy()
     cells[rows, picks] = hit.reshape(n, N_CONTAMINATED, clutter.d)
     return cells
 
 
-def patch_auroc(clutter, cov_hat, net, args, rng) -> dict:
+def patch_auroc(clutter, cov_hat, net, args, rngs) -> dict:
     """AUROC of the largest cell statistic of a window, clean against contaminated."""
     n, d = args.n_windows, clutter.d
-    steering = steering_vector(d, TARGET_DOPPLER)
+    steering = {kind: steering_vector(d, DOPPLER[kind]) for kind in rngs}
 
-    def window_scores(cells) -> dict:
+    def window_scores(cells, kind) -> dict:
         flat = cells.reshape(-1, d)
         stats = cell_scores(flat, clutter, cov_hat, net, args.rk_steps)
-        stats["oracle_mf"] = matched_filter_statistics(
-            flat, clutter.covariance, steering
-        )[0]
+        mf = matched_filter_statistics(flat, clutter.covariance, steering[kind])
+        stats["oracle_mf"] = mf[0]
         return {k: v.reshape(n, N_CELLS).max(axis=1) for k, v in stats.items()}
 
-    negative = window_scores(clutter.sample(n * N_CELLS, rng).reshape(n, N_CELLS, d))
+    clean = clutter.sample(n * N_CELLS, rngs["target"]).reshape(n, N_CELLS, d)
     out = {}
-    for label in [f"target_{s}db" for s in PATCH_SNR_DB] + ["power_x4"]:
-        clean = clutter.sample(n * N_CELLS, rng).reshape(n, N_CELLS, d)
-        positive = window_scores(contaminate(clutter, clean, label, steering, rng))
-        keep = [k for k in negative if label != "power_x4" or k != "oracle_mf"]
-        out[label] = {k: auroc(negative[k], positive[k]) for k in keep}
+    for kind, rng in rngs.items():
+        negative = window_scores(clean, kind)
+        labels = [f"{kind}_{s}db" for s in PATCH_SNR_DB]
+        for label in labels + (["power_x4"] if kind == "target" else []):
+            fresh = clutter.sample(n * N_CELLS, rng).reshape(n, N_CELLS, d)
+            cells = contaminate(clutter, fresh, label, steering[kind], rng)
+            positive = window_scores(cells, kind)
+            keep = [k for k in negative if label != "power_x4" or k != "oracle_mf"]
+            out[label] = {k: auroc(negative[k], positive[k]) for k in keep}
     return out
 
 
@@ -110,28 +113,39 @@ def shifted_models(clutter) -> dict:
     return models
 
 
-def scene_auroc(clutter, cov_hat, net, args, rng) -> dict:
+def scene_auroc(clutter, cov_hat, nu_hat, net, args, rng) -> dict:
     """AUROC of the KS distance of a scene to the reference law of each detector."""
     d = clutter.d
+
+    def gamma_cdf(v):
+        return special.gammainc(d, v)
+
     cdf = {
         "oracle_energy": lambda v: 1.0 - energy_sf(clutter, v),
-        "plugin_energy": lambda v: special.gammainc(d, v),
-        "learned_energy": lambda v: special.gammainc(d, v),
+        "plugin_gauss": gamma_cdf,
+        "learned_energy": gamma_cdf,
     }
+    statistic = {k: k for k in cdf} | {"plugin_gauss": "plugin_energy"}
+    if nu_hat is not None:
+        compound = Clutter(d, clutter.rho, nu_hat)
+        cdf["plugin_compound"] = lambda v: 1.0 - energy_sf(compound, v)
+        statistic["plugin_compound"] = "plugin_energy"
 
     def ks_scores(model) -> dict:
         x = model.sample(args.n_scenes * SCENE_CELLS, rng)
         stats = cell_scores(x, clutter, cov_hat, net, args.rk_steps)
         return {
-            k: ks_distance(stats[k].reshape(args.n_scenes, SCENE_CELLS), cdf[k])
-            for k in ENERGY_DETECTORS
+            k: ks_distance(
+                stats[statistic[k]].reshape(args.n_scenes, SCENE_CELLS), cdf[k]
+            )
+            for k in cdf
         }
 
     nominal = ks_scores(clutter)
     out = {}
     for label, model in shifted_models(clutter).items():
         shifted = ks_scores(model)
-        out[label] = {k: auroc(nominal[k], shifted[k]) for k in ENERGY_DETECTORS}
+        out[label] = {k: auroc(nominal[k], shifted[k]) for k in cdf}
     return out
 
 
@@ -158,32 +172,32 @@ def main(argv=None) -> None:
     old = json.loads(path.read_text())["records"] if path.exists() else []
     sizes = (args.n_windows, args.n_scenes)
     records = [r for r in old if (r["n_windows"], r["n_scenes"]) == sizes]
-    seen = {(r["model"], r["n_train"], r["seed"], r["step"]) for r in records}
+    seen = {(r["model"], r["d"], r["n_train"], r["seed"], r["step"]) for r in records}
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)
         for n in csv_ints(args.n_train):
             for seed in csv_ints(args.seeds):
-                if (model, n, seed, args.step) in seen:
+                if (model, args.d, n, seed, args.step) in seen:
                     continue
                 start = time.time()
                 net = load_net(
                     checkpoint_path(args.runs_dir, clutter, n, seed, args.step)
                 )
-                cov_hat = covariance_estimate(training_data(clutter, n, seed))
-                rng = np.random.default_rng([stream_seed(clutter, "scene"), seed])
+                state = plugin_state(clutter, training_data(clutter, n, seed), LEVELS)
+                key = [stream_seed(clutter, "scene"), seed]
+                rng = np.random.default_rng(key)
+                rngs = {"target": rng, "ridge": np.random.default_rng(key + [1])}
+                cov_hat, nu_hat = state["cov"], state.get("nu_hat")
                 records.append(
                     {"model": model, "d": args.d, "n_train": n, "seed": seed}
                     | {"step": args.step, "n_windows": args.n_windows}
                     | {"n_scenes": args.n_scenes}
-                    | {"patch": patch_auroc(clutter, cov_hat, net, args, rng)}
-                    | {"scene": scene_auroc(clutter, cov_hat, net, args, rng)}
+                    | {"patch": patch_auroc(clutter, cov_hat, net, args, rngs)}
+                    | {"scene": scene_auroc(clutter, cov_hat, nu_hat, net, args, rng)}
                     | {"seconds": round(time.time() - start, 1)}
                 )
                 print(model, n, seed, records[-1]["seconds"], "s", flush=True)
-                meta = {
-                    "options": describe_options(args),
-                    "target_doppler": TARGET_DOPPLER,
-                }
+                meta = {"options": describe_options(args), "doppler": DOPPLER}
                 meta |= {"cells_per_window": N_CELLS, "cells_per_scene": SCENE_CELLS}
                 meta |= {"contaminated_cells": N_CONTAMINATED, **machine_state()}
                 write_json(path, {"meta": meta, "records": records})

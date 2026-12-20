@@ -98,11 +98,18 @@ def test_e4_quick_scores_patches_and_scene_shifts(dirs):
         "target_8db",
         "target_12db",
         "target_16db",
+        "ridge_8db",
+        "ridge_12db",
+        "ridge_16db",
         "power_x4",
     }
     assert set(gauss["scene"]) == {"rho_0.7", "rho_0.9", "texture_k2", "texture_k05"}
-    assert "oracle_mf" in gauss["patch"]["target_8db"]
+    assert "oracle_mf" in gauss["patch"]["ridge_8db"]
     assert "oracle_mf" not in gauss["patch"]["power_x4"]
+    scene = gauss["scene"]["rho_0.7"]
+    assert set(scene) == {"oracle_energy", "plugin_gauss", "learned_energy"}
+    k2 = [r for r in records if r["model"] == "k2"][0]
+    assert set(k2["scene"]["rho_0.7"]) == set(scene) | {"plugin_compound"}
     values = [v for by_det in gauss["scene"].values() for v in by_det.values()]
     assert all(0.0 <= v <= 1.0 for v in values)
 
@@ -164,6 +171,7 @@ def test_report_span_collapses_equal_ends():
 def test_report_orders_e4_cases_by_kind_and_snr():
     cases = [
         ("scene", "rho_0.7"),
+        ("patch", "ridge_8db"),
         ("patch", "target_16db"),
         ("patch", "power_x4"),
         ("patch", "target_8db"),
@@ -174,6 +182,7 @@ def test_report_orders_e4_cases_by_kind_and_snr():
         "target_8db",
         "target_12db",
         "target_16db",
+        "ridge_8db",
         "power_x4",
         "rho_0.7",
     ]

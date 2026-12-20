@@ -324,11 +324,12 @@ def e3_tables(data: dict, out: Path) -> list[str]:
 
 
 def case_order(case: tuple[str, str]) -> tuple:
-    """Patches before scenes, targets by SNR, then the other cases by name."""
+    """Patches before scenes, target cases by Doppler group then SNR, then the rest."""
     kind, name = case
-    if name.startswith("target_"):
-        return (kind != "patch", 0, int(name[len("target_") : -len("db")]), name)
-    return (kind != "patch", 1, 0, name)
+    for group, prefix in enumerate(("target_", "ridge_")):
+        if name.startswith(prefix):
+            return (kind != "patch", group, int(name[len(prefix) : -len("db")]), name)
+    return (kind != "patch", 2, 0, name)
 
 
 def e4_tables(data: dict, out: Path) -> list[str]:
