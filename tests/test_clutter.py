@@ -87,6 +87,13 @@ def test_stream_never_reuses_a_draw_between_real_and_imaginary_parts():
     assert abs(np.var(longer.imag) - 0.5) < 5 * 0.5 * np.sqrt(2.0 / n)
 
 
+def test_stream_chunks_are_distinct_draws():
+    clutter = Clutter(d=1)
+    stream = np.concatenate(list(clutter.chunks(3000, seed=4, size=1000)))
+    assert stream.shape == (3000, 1)
+    assert np.unique(stream).size == 3000
+
+
 def test_injected_target_gives_the_requested_matched_filter_snr():
     d = 6
     clutter = Clutter(d=d, rho=0.7)
