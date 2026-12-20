@@ -1,0 +1,193 @@
+"""E4: patch anomalies and scene shifts for learned, plug-in and oracle detectors."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import train_flows
+from scipy import special
+
+from clutter_transport.cli import (
+    csv_ints,
+    csv_strings,
+    describe_options,
+    machine_state,
+    setup_threads,
+    write_json,
+)
+from clutter_transport.clutter import (
+    Clutter,
+    inject_target,
+    mahalanobis_energy,
+    steering_vector,
+    to_real,
+)
+from clutter_transport.detectors import (
+    covariance_estimate,
+    ks_distance,
+    latent_energy,
+    matched_filter_statistics,
+)
+from clutter_transport.flow import load_net
+from clutter_transport.references import energy_sf
+from clutter_transport.runs import (
+    TEXTURES,
+    checkpoint_path,
+    make_clutter,
+    stream_seed,
+    training_data,
+)
+from clutter_transport.stats import auroc
+
+N_CELLS = 16
+N_CONTAMINATED = 2
+SCENE_CELLS = 64
+PATCH_SNR_DB = (8, 12, 16)
+OUTLIER_POWER = 4.0
+SHIFT_RHOS = (0.7, 0.9)
+TARGET_DOPPLER = 1.0
+ENERGY_DETECTORS = ("oracle_energy", "plugin_energy", "learned_energy")
+
+
+def cell_scores(x, clutter, cov_hat, net, rk_steps) -> dict:
+    """Energy statistic of every detector for each row of x."""
+    return {
+        "oracle_energy": clutter.energy(x),
+        "plugin_energy": mahalanobis_energy(x, cov_hat),
+        "learned_energy": latent_energy(net, to_real(x).astype(np.float32), rk_steps),
+    }
+
+
+def contaminate(clutter, cells, label, steering, rng) -> np.ndarray:
+    """Replace N_CONTAMINATED random cells of every window by a target or an outlier."""
+    n = cells.shape[0]
+    picks = np.argsort(rng.random((n, N_CELLS)), axis=1)[:, :N_CONTAMINATED]
+    rows = np.arange(n)[:, None]
+    hit = cells[rows, picks].reshape(-1, clutter.d)
+    if label == "power_x4":
+        hit = hit * np.sqrt(OUTLIER_POWER)
+    else:
+        hit = inject_target(clutter, hit, steering, int(label[7:-2]), rng)
+    cells = cells.copy()
+    cells[rows, picks] = hit.reshape(n, N_CONTAMINATED, clutter.d)
+    return cells
+
+
+def patch_auroc(clutter, cov_hat, net, args, rng) -> dict:
+    """AUROC of the largest cell statistic of a window, clean against contaminated."""
+    n, d = args.n_windows, clutter.d
+    steering = steering_vector(d, TARGET_DOPPLER)
+
+    def window_scores(cells) -> dict:
+        flat = cells.reshape(-1, d)
+        stats = cell_scores(flat, clutter, cov_hat, net, args.rk_steps)
+        stats["oracle_mf"] = matched_filter_statistics(
+            flat, clutter.covariance, steering
+        )[0]
+        return {k: v.reshape(n, N_CELLS).max(axis=1) for k, v in stats.items()}
+
+    negative = window_scores(clutter.sample(n * N_CELLS, rng).reshape(n, N_CELLS, d))
+    out = {}
+    for label in [f"target_{s}db" for s in PATCH_SNR_DB] + ["power_x4"]:
+        clean = clutter.sample(n * N_CELLS, rng).reshape(n, N_CELLS, d)
+        positive = window_scores(contaminate(clutter, clean, label, steering, rng))
+        keep = [k for k in negative if label != "power_x4" or k != "oracle_mf"]
+        out[label] = {k: auroc(negative[k], positive[k]) for k in keep}
+    return out
+
+
+def shifted_models(clutter) -> dict:
+    """Clutter models used as shifted scenes: covariance and texture mismatch."""
+    models = {f"rho_{r}": Clutter(clutter.d, r, clutter.nu) for r in SHIFT_RHOS}
+    for name, nu in TEXTURES.items():
+        if nu != clutter.nu:
+            models[f"texture_{name}"] = Clutter(clutter.d, clutter.rho, nu)
+    return models
+
+
+def scene_auroc(clutter, cov_hat, net, args, rng) -> dict:
+    """AUROC of the KS distance of a scene to the reference law of each detector."""
+    d = clutter.d
+    cdf = {
+        "oracle_energy": lambda v: 1.0 - energy_sf(clutter, v),
+        "plugin_energy": lambda v: special.gammainc(d, v),
+        "learned_energy": lambda v: special.gammainc(d, v),
+    }
+
+    def ks_scores(model) -> dict:
+        x = model.sample(args.n_scenes * SCENE_CELLS, rng)
+        stats = cell_scores(x, clutter, cov_hat, net, args.rk_steps)
+        return {
+            k: ks_distance(stats[k].reshape(args.n_scenes, SCENE_CELLS), cdf[k])
+            for k in ENERGY_DETECTORS
+        }
+
+    nominal = ks_scores(clutter)
+    out = {}
+    for label, model in shifted_models(clutter).items():
+        shifted = ks_scores(model)
+        out[label] = {k: auroc(nominal[k], shifted[k]) for k in ENERGY_DETECTORS}
+    return out
+
+
+def main(argv=None) -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--runs-dir", default="runs")
+    p.add_argument("--out", default="results")
+    p.add_argument("--models", default="gauss,k2,k05")
+    p.add_argument("--d", type=int, default=8)
+    p.add_argument("--n-train", default="10000,100000")
+    p.add_argument("--seeds", default="0,1,2,3,4")
+    p.add_argument("--step", type=int, default=32000)
+    p.add_argument("--n-windows", type=int, default=2000)
+    p.add_argument("--n-scenes", type=int, default=500)
+    p.add_argument("--rk-steps", type=int, default=8)
+    p.add_argument("--quick", action="store_true", help="tiny sizes for CI")
+    args = p.parse_args(argv)
+    if args.quick:
+        args.d, args.n_train, args.seeds, args.step = 4, "200", "0,1", 20
+        args.n_windows, args.n_scenes, args.rk_steps = 50, 20, 2
+        train_flows.main(["--quick", "--runs-dir", args.runs_dir, "--out", args.out])
+    setup_threads()
+    path = Path(args.out) / "e4_shift.json"
+    old = json.loads(path.read_text())["records"] if path.exists() else []
+    sizes = (args.n_windows, args.n_scenes)
+    records = [r for r in old if (r["n_windows"], r["n_scenes"]) == sizes]
+    seen = {(r["model"], r["n_train"], r["seed"], r["step"]) for r in records}
+    for model in csv_strings(args.models):
+        clutter = make_clutter(model, args.d)
+        for n in csv_ints(args.n_train):
+            for seed in csv_ints(args.seeds):
+                if (model, n, seed, args.step) in seen:
+                    continue
+                start = time.time()
+                net = load_net(
+                    checkpoint_path(args.runs_dir, clutter, n, seed, args.step)
+                )
+                cov_hat = covariance_estimate(training_data(clutter, n, seed))
+                rng = np.random.default_rng([stream_seed(clutter, "scene"), seed])
+                records.append(
+                    {"model": model, "d": args.d, "n_train": n, "seed": seed}
+                    | {"step": args.step, "n_windows": args.n_windows}
+                    | {"n_scenes": args.n_scenes}
+                    | {"patch": patch_auroc(clutter, cov_hat, net, args, rng)}
+                    | {"scene": scene_auroc(clutter, cov_hat, net, args, rng)}
+                    | {"seconds": round(time.time() - start, 1)}
+                )
+                print(model, n, seed, records[-1]["seconds"], "s", flush=True)
+                meta = {
+                    "options": describe_options(args),
+                    "target_doppler": TARGET_DOPPLER,
+                }
+                meta |= {"cells_per_window": N_CELLS, "cells_per_scene": SCENE_CELLS}
+                meta |= {"contaminated_cells": N_CONTAMINATED, **machine_state()}
+                write_json(path, {"meta": meta, "records": records})
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
