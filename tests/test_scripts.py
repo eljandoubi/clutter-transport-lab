@@ -4,6 +4,7 @@ import e1_calibration
 import e2_budget
 import e3_power
 import e4_shift
+import e5_density
 import pilot_validation
 import pytest
 import report
@@ -95,16 +96,28 @@ def test_e4_quick_scores_patches_and_scene_shifts(dirs):
     assert all(0.0 <= v <= 1.0 for v in values)
 
 
+def test_e5_quick_reports_density_error_and_counts(dirs):
+    out = quick(e5_density, dirs)
+    records = json.loads((out / "e5_density.json").read_text())["records"]
+    assert len(records) == 4
+    first = records[0]
+    assert first["model"] == "gauss" and first["step"] == 20
+    assert first["kl_se"] > 0 and first["true_nll"] > 0
+    assert all(len(first[k]) == 3 for k in ("density", "latent", "oracle"))
+
+
 def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
-    for module in (e1_calibration, e2_budget, e3_power, e4_shift):
+    for module in (e1_calibration, e2_budget, e3_power, e4_shift, e5_density):
         quick(module, dirs)
     _, out = dirs
     report.main(["--results", str(out), "--step", "20", "--figures"])
     printed = capsys.readouterr().out
-    for title in ("E1 gauss", "E1 integration check", "E2 k2", "E3 k05", "E4 gauss"):
+    titles = ("E1 measured", "E1 integration check", "E2 k2", "E3 k05", "E4 gauss")
+    for title in titles + ("E5 density error",):
         assert title in printed
     tables = out / "tables"
-    for name in ("e1_calibration.csv", "e2_budget.csv", "e3_power.csv", "e4_shift.csv"):
-        assert (tables / name).stat().st_size > 0
-    assert (out / "fig_e1_calibration.png").stat().st_size > 0
-    assert (out / "fig_e2_budget.png").stat().st_size > 0
+    names = ("e1_calibration", "e2_budget", "e3_power", "e4_shift", "e5_density")
+    for name in names:
+        assert (tables / f"{name}.csv").stat().st_size > 0
+    for name in ("e1_calibration", "e2_budget", "e3_power"):
+        assert (out / f"fig_{name}.png").stat().st_size > 0
