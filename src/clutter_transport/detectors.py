@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 import torch
 from scipy import optimize, special
-from scipy.stats import ks_1samp
 
 from .clutter import whiten
 from .flow import Field, to_reference
@@ -66,6 +65,12 @@ def partial_auc(null: np.ndarray, alt: np.ndarray, max_pfa: float) -> float:
     return float(np.mean(np.clip(max_pfa - pfa, 0.0, None)) / max_pfa)
 
 
-def ks_distance(values: np.ndarray, cdf) -> float:
-    """Kolmogorov-Smirnov distance between the sample and a continuous cdf."""
-    return float(ks_1samp(values, cdf).statistic)
+def ks_distance(values: np.ndarray, cdf):
+    """Kolmogorov-Smirnov distance along the last axis between a sample and a cdf."""
+    v = np.sort(values, axis=-1)
+    n = v.shape[-1]
+    f = cdf(v)
+    rank = np.arange(1, n + 1)
+    above = np.max(rank / n - f, axis=-1)
+    below = np.max(f - (rank - 1) / n, axis=-1)
+    return np.maximum(above, below)

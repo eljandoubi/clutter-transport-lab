@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+from scipy import stats as sps
 
 from clutter_transport.clutter import Clutter
 from clutter_transport.detectors import (
@@ -93,3 +94,10 @@ def test_partial_auc_of_separated_and_identical_scores():
 
 def test_ks_distance_of_a_point_mass_against_the_uniform_cdf():
     assert abs(ks_distance(np.full(10, 0.5), lambda v: np.clip(v, 0, 1)) - 0.5) < 1e-12
+
+
+def test_ks_distance_matches_scipy_row_by_row():
+    rows = np.random.default_rng(26).normal(size=(5, 40))
+    got = ks_distance(rows, lambda v: sps.norm.cdf(v))
+    for row, value in zip(rows, got, strict=True):
+        assert abs(sps.ks_1samp(row, sps.norm.cdf).statistic - value) < 1e-12
