@@ -150,7 +150,7 @@ def paired_table(data: dict, step: int, out: Path) -> str:
     title = (
         "E1 learned minus plug-in, log10 of measured over nominal, paired over seeds"
     )
-    return f"{title} (95 percent bootstrap interval)\n\n{md_table(header, table)}"
+    return f"{title} (95 percent t interval over seeds)\n\n{md_table(header, table)}"
 
 
 def pilot_table(data: dict, out: Path) -> str:

@@ -1,4 +1,4 @@
-"""Binomial intervals and a bootstrap interval for the experiment summaries."""
+"""Binomial and Student-t intervals and the AUROC for the experiment summaries."""
 
 from __future__ import annotations
 
@@ -23,15 +23,14 @@ def interval_covers(k, n, p: float, confidence: float = 0.95):
     return (lo <= p) & (p <= hi)
 
 
-def bootstrap_mean_ci(
-    values, rng: np.random.Generator, n_boot: int = 2000, confidence: float = 0.95
-):
-    """Percentile bootstrap interval of the mean of a one-dimensional sample."""
+def t_interval(values, confidence: float = 0.95):
+    """Student-t interval of the mean of two or more values (exact if normal)."""
     values = np.asarray(values, dtype=float)
-    idx = rng.integers(0, len(values), size=(n_boot, len(values)))
-    means = values[idx].mean(axis=1)
-    a = 1.0 - confidence
-    return float(np.quantile(means, a / 2)), float(np.quantile(means, 1 - a / 2))
+    n = len(values)
+    if n < 2:
+        raise ValueError("a t interval needs at least two values")
+    half = stats.t.ppf(0.5 + confidence / 2, n - 1) * values.std(ddof=1) / np.sqrt(n)
+    return float(values.mean() - half), float(values.mean() + half)
 
 
 def auroc(negative, positive) -> float:

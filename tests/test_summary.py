@@ -217,9 +217,12 @@ def test_paired_rows_subtract_the_plug_in_log_ratio_seed_by_seed():
     (row,) = paired_rows(records, 5)
     low = math.log10(2.005 / 1.005)
     high = math.log10(4.005 / 1.005)
+    # two seeds: the half width is 12.706 * (high - low) / 2 on one degree of freedom
+    half = 12.706 * (high - low) / 2.0
     assert row["baseline"] == "plugin_gauss" and row["n_seeds"] == 2
     assert math.isclose(row["diff_mean"], (low + high) / 2)
-    assert low <= row["ci_low"] <= row["diff_mean"] <= row["ci_high"] <= high
+    assert math.isclose(row["ci_low"], row["diff_mean"] - half, abs_tol=1e-3)
+    assert math.isclose(row["ci_high"], row["diff_mean"] + half, abs_tol=1e-3)
 
 
 def test_pilot_rows_average_the_last_step_over_models_and_sizes():

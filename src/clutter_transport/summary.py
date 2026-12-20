@@ -7,7 +7,7 @@ from collections import defaultdict
 import numpy as np
 from scipy import stats as sps
 
-from .stats import bootstrap_mean_ci, clopper_pearson
+from .stats import clopper_pearson, t_interval
 
 MODEL_ORDER = ("gauss", "k2", "k05")
 BASELINES = {"gauss": "plugin_gauss", "k2": "plugin_compound", "k05": "plugin_compound"}
@@ -77,12 +77,11 @@ def log_ratio(count, n_test: int, level: float) -> float:
     return float(np.log10((count + 0.5) / n_test / level))
 
 
-def paired_rows(records: list[dict], step: int, seed: int = 0) -> list[dict]:
-    """Learned minus plug-in log-ratio per level, bootstrap interval over seeds."""
+def paired_rows(records: list[dict], step: int) -> list[dict]:
+    """Learned minus plug-in log-ratio per level, t interval over seeds."""
     groups = defaultdict(list)
     for r in records:
         groups[(r["model"], r["n_train"])].append(r)
-    rng = np.random.default_rng(seed)
     rows = []
     for (model, n_train), items in sorted(
         groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1])
@@ -95,7 +94,7 @@ def paired_rows(records: list[dict], step: int, seed: int = 0) -> list[dict]:
                 - log_ratio(r[baseline][i], n_test, level)
                 for r in items
             ]
-            lo, hi = bootstrap_mean_ci(diffs, rng)
+            lo, hi = t_interval(diffs)
             rows.append(
                 {
                     "model": model,

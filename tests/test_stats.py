@@ -1,11 +1,12 @@
 import numpy as np
+import pytest
 from scipy import stats as sps
 
 from clutter_transport.stats import (
     auroc,
-    bootstrap_mean_ci,
     clopper_pearson,
     interval_covers,
+    t_interval,
 )
 
 
@@ -46,17 +47,28 @@ def test_interval_covers_the_true_rate_in_most_simulated_experiments():
     assert coverage < 0.995
 
 
-def test_bootstrap_interval_of_constant_sample_is_the_constant():
-    lo, hi = bootstrap_mean_ci(np.full(20, 3.0), np.random.default_rng(1))
-    assert lo == hi == 3.0
+def test_t_interval_of_three_values_matches_the_hand_calculation():
+    # mean 2, standard deviation 1, t quantile 4.303 on 2 degrees of freedom
+    lo, hi = t_interval([1.0, 2.0, 3.0])
+    half = 4.303 / np.sqrt(3.0)
+    assert abs(lo - (2.0 - half)) < 1e-3 and abs(hi - (2.0 + half)) < 1e-3
 
 
-def test_bootstrap_interval_contains_the_mean_of_a_normal_sample():
-    rng = np.random.default_rng(2)
-    sample = rng.normal(5.0, 1.0, size=400)
-    lo, hi = bootstrap_mean_ci(sample, rng)
-    assert lo < 5.0 < hi
-    assert hi - lo < 0.4
+def test_t_interval_of_a_constant_sample_is_the_constant():
+    assert t_interval(np.full(4, 3.0)) == (3.0, 3.0)
+
+
+def test_t_interval_needs_two_values():
+    with pytest.raises(ValueError, match="two values"):
+        t_interval([1.0])
+
+
+def test_t_interval_has_its_stated_coverage_with_three_and_five_values():
+    rng = np.random.default_rng(3)
+    for n in (3, 5):
+        draws = rng.standard_normal((4000, n))
+        hits = [lo < 0.0 < hi for lo, hi in map(t_interval, draws)]
+        assert abs(np.mean(hits) - 0.95) < 0.02
 
 
 def test_auroc_counts_ordered_pairs_and_ties_as_half():
