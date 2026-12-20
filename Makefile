@@ -46,6 +46,7 @@ side:
 
 report:
 	$(PYTHON) scripts/report.py --results $(OUT) --figures
+	$(PYTHON) scripts/update_readme.py --results $(OUT)
 
 quick:
 	$(PYTHON) scripts/e1_calibration.py --quick --runs-dir /tmp/ct_runs --out /tmp/ct_out
