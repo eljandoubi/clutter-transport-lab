@@ -6,7 +6,10 @@ import argparse
 import csv
 import json
 import sys
+from collections import defaultdict
 from pathlib import Path
+
+import numpy as np
 
 from clutter_transport.cli import write_json
 from clutter_transport.summary import (
@@ -378,6 +381,38 @@ def e5_tables(data: dict, out: Path) -> list[str]:
     return text
 
 
+def e5_rk_table(data: dict, out: Path) -> str:
+    """Divergence and log-density gap to the finest solver for each step count."""
+    groups = defaultdict(list)
+    for r in data["records"]:
+        for steps, value in r["by_steps"].items():
+            groups[(r["model"], r["n_train"], int(steps))].append(value)
+    rows = []
+    for (model, n_train, steps), items in sorted(
+        groups.items(), key=lambda kv: (MODEL_ORDER.index(kv[0][0]), *kv[0][1:])
+    ):
+        shift = [v["kl_minus_finest"] for v in items]
+        rows.append(
+            {"model": model, "n_train": n_train, "rk_steps": steps}
+            | {"n_seeds": len(items), "kl_mean": np.mean([v["kl"] for v in items])}
+            | {"kl_minus_finest_mean": np.mean(shift)}
+            | {"kl_minus_finest_min": min(shift), "kl_minus_finest_max": max(shift)}
+            | {"mean_abs_diff": np.mean([v["mean_abs_diff"] for v in items])}
+            | {"max_abs_diff": max(v["max_abs_diff"] for v in items)}
+        )
+    write_csv(out / "e5_rk_check.csv", rows)
+    header = ["model", "n_train", "RK4 steps", "KL mean (nats)", "KL minus finest"]
+    header += ["range over seeds", "mean abs gap", "max abs gap"]
+    table = [
+        [r["model"], r["n_train"], r["rk_steps"], f"{r['kl_mean']:.4f}"]
+        + [f"{r['kl_minus_finest_mean']:+.4f}"]
+        + [span(r["kl_minus_finest_min"], r["kl_minus_finest_max"], 4)]
+        + [f"{r['mean_abs_diff']:.4f}", f"{r['max_abs_diff']:.4f}"]
+        for r in rows
+    ]
+    return "E5 log-density against the RK4 step count\n\n" + md_table(header, table)
+
+
 def e6_tables(data: dict, out: Path) -> list[str]:
     levels = data["records"][0]["levels"]
     rows = ablation_rows(data["records"], list(data["meta"]["variants"]))
@@ -594,6 +629,8 @@ def main(argv=None) -> None:
         blocks += e4_tables(data, tables)
     if data := load(results / "e5_density.json"):
         blocks += e5_tables(data, tables)
+    if data := load(results / "e5_rk_check.json"):
+        blocks.append(e5_rk_table(data, tables))
     if data := load(results / "e6_ablation.json"):
         blocks += e6_tables(data, tables)
     text = "\n\n".join(blocks) + "\n"

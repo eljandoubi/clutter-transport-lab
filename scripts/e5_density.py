@@ -86,7 +86,7 @@ def main(argv=None) -> None:
     p.add_argument("--steps", default="4000,32000")
     p.add_argument("--n-test", type=int, default=20_000)
     p.add_argument("--n-model", type=int, default=20_000)
-    p.add_argument("--rk-steps", type=int, default=8)
+    p.add_argument("--rk-steps", type=int, default=16)
     p.add_argument("--quick", action="store_true", help="tiny sizes for CI")
     args = p.parse_args(argv)
     if args.quick:

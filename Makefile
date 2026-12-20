@@ -31,6 +31,7 @@ e4:
 
 e5:
 	$(PYTHON) scripts/e5_density.py --runs-dir $(RUNS) --out $(OUT)
+	$(PYTHON) scripts/e5_rk_check.py --runs-dir $(RUNS) --out $(OUT)
 
 e6:
 	$(PYTHON) scripts/e6_ablation.py --runs-dir $(RUNS) --out $(OUT)

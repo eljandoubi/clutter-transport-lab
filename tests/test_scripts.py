@@ -6,6 +6,7 @@ import e2_budget
 import e3_power
 import e4_shift
 import e5_density
+import e5_rk_check
 import e6_ablation
 import pilot_validation
 import pytest
@@ -124,6 +125,17 @@ def test_e5_quick_reports_density_error_and_counts(dirs):
     assert all(len(first[k]) == 3 for k in ("density", "latent", "oracle"))
 
 
+def test_e5_rk_check_quick_compares_each_step_count_with_the_finest(dirs):
+    out = quick(e5_rk_check, dirs)
+    records = json.loads((out / "e5_rk_check.json").read_text())["records"]
+    assert len(records) == 4
+    by_steps = records[0]["by_steps"]
+    assert set(by_steps) == {"2", "4"}
+    assert by_steps["4"]["kl_minus_finest"] == 0.0
+    assert by_steps["4"]["max_abs_diff"] == 0.0
+    assert by_steps["2"]["max_abs_diff"] > 0.0
+
+
 def test_e6_quick_trains_every_variant_and_reuses_the_main_checkpoint(dirs):
     out = quick(e6_ablation, dirs)
     records = json.loads((out / "e6_ablation.json").read_text())["records"]
@@ -134,6 +146,7 @@ def test_e6_quick_trains_every_variant_and_reuses_the_main_checkpoint(dirs):
 def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
     for module in (e1_calibration, e2_budget, e3_power, e4_shift, e5_density):
         quick(module, dirs)
+    quick(e5_rk_check, dirs)
     quick(e6_ablation, dirs)
     _, out = dirs
     report.main(["--results", str(out), "--step", "20", "--figures"])
@@ -141,6 +154,7 @@ def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
     titles = ("E1 measured", "E1 integration check", "E2 k2", "E3 k05", "E4 gauss")
     for title in titles + ("E5 density error", "E6 gauss"):
         assert title in printed
+    assert "E5 log-density against the RK4 step count" in printed
     assert "E2 checkpoint of the lowest validation loss" in printed
     assert "E1 learned minus plug-in" in printed
     assert "E3 oracle Pd against the closed form" in printed
