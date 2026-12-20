@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import math
 import sys
 import time
@@ -17,6 +16,7 @@ from clutter_transport.cli import (
     csv_ints,
     csv_strings,
     describe_options,
+    earlier_records,
     machine_state,
     setup_threads,
     write_json,
@@ -62,6 +62,7 @@ DOPPLERS = (0.0, 0.25, 0.5, 1.0, 2.0, math.pi)
 SNR_DB = (0, 4, 8, 12, 16, 20, 24)
 ALPHAS = (1e-2, 1e-3)
 PAUC_MAX_PFA = 1e-2
+RESUME_OPTIONS = ("n_cal", "n_target", "rk_steps", "dopplers")
 
 
 def learned_energy(net, x, rk_steps) -> np.ndarray:
@@ -154,11 +155,7 @@ def main(argv=None) -> None:
         train_flows.main(["--quick", "--runs-dir", args.runs_dir, "--out", args.out])
     setup_threads()
     path = Path(args.out) / "e3_power.json"
-    old = json.loads(path.read_text())["records"] if path.exists() else []
-    sizes = (args.n_cal, args.n_target)
-    records = [
-        r for r in old if "by_doppler" in r and (r["n_cal"], r["n_target"]) == sizes
-    ]
+    records = earlier_records(path, args, RESUME_OPTIONS)
     seen = {(r["model"], r["d"], r["n_train"], r["seed"], r["step"]) for r in records}
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)

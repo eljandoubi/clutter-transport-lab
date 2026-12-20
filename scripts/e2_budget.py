@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path
@@ -17,6 +16,7 @@ from clutter_transport.cli import (
     csv_ints,
     csv_strings,
     describe_options,
+    earlier_records,
     machine_state,
     setup_threads,
     write_json,
@@ -61,8 +61,8 @@ def main(argv=None) -> None:
     setup_threads()
     steps = csv_ints(args.steps)
     path = Path(args.out) / "e2_budget.json"
-    old = json.loads(path.read_text())["records"] if path.exists() else []
-    records = [r for r in old if r["n_test"] == args.n_test]
+    names = ("steps", "n_test", "n_loss", "rk_steps")
+    records = earlier_records(path, args, names)
     seen = {(r["model"], r["d"], r["n_train"], r["seed"]) for r in records}
     gauss = make_clutter("gauss", args.d)
     gauss_x = torch.from_numpy(holdout(gauss, args.n_loss, "validation"))

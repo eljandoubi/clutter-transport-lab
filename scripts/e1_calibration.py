@@ -16,6 +16,7 @@ from clutter_transport.cli import (
     csv_ints,
     csv_strings,
     describe_options,
+    earlier_records,
     machine_state,
     setup_threads,
     write_json,
@@ -77,8 +78,7 @@ def main(argv=None) -> None:
         train_flows.main(["--quick", "--runs-dir", args.runs_dir, "--out", args.out])
     setup_threads()
     path = Path(args.out) / "e1_calibration.json"
-    done = json.loads(path.read_text()) if path.exists() else {"records": []}
-    records = [r for r in done["records"] if r["n_test"] == args.n_test]
+    records = earlier_records(path, args, ("n_test", "rk_steps"))
     seen = {(r["model"], r["d"], r["n_train"], r["seed"], r["step"]) for r in records}
     integration_path = Path(args.out) / "e1_integration.json"
     old = []

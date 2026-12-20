@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path
@@ -16,6 +15,7 @@ from clutter_transport.cli import (
     csv_ints,
     csv_strings,
     describe_options,
+    earlier_records,
     machine_state,
     setup_threads,
     write_json,
@@ -68,8 +68,8 @@ def main(argv=None) -> None:
         train_flows.main(["--quick", "--runs-dir", args.runs_dir, "--out", args.out])
     setup_threads()
     path = Path(args.out) / "e6_ablation.json"
-    old = json.loads(path.read_text())["records"] if path.exists() else []
-    records = [r for r in old if r["n_test"] == args.n_test]
+    names = ("n_train", "step", "n_test", "n_loss", "rk_steps")
+    records = earlier_records(path, args, names)
     seen = {(r["variant"], r["model"], r["d"], r["seed"]) for r in records}
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)

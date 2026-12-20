@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import time
 from pathlib import Path
@@ -17,6 +16,7 @@ from clutter_transport.cli import (
     csv_ints,
     csv_strings,
     describe_options,
+    earlier_records,
     machine_state,
     setup_threads,
     write_json,
@@ -50,6 +50,7 @@ SCENE_CELLS = 64
 PATCH_SNR_DB = (8, 12, 16)
 OUTLIER_POWER = 4.0
 SHIFT_RHOS = (0.7, 0.9)
+RESUME_OPTIONS = ("n_windows", "n_scenes", "rk_steps")
 # Steering Doppler in radians per cell: the target cases use 1.0, the ridge cases 0.
 DOPPLER = {"target": 1.0, "ridge": 0.0}
 
@@ -169,9 +170,7 @@ def main(argv=None) -> None:
         train_flows.main(["--quick", "--runs-dir", args.runs_dir, "--out", args.out])
     setup_threads()
     path = Path(args.out) / "e4_shift.json"
-    old = json.loads(path.read_text())["records"] if path.exists() else []
-    sizes = (args.n_windows, args.n_scenes)
-    records = [r for r in old if (r["n_windows"], r["n_scenes"]) == sizes]
+    records = earlier_records(path, args, RESUME_OPTIONS)
     seen = {(r["model"], r["d"], r["n_train"], r["seed"], r["step"]) for r in records}
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)

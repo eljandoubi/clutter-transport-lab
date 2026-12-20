@@ -39,6 +39,22 @@ def describe_options(args) -> dict:
     return {k: v for k, v in vars(args).items() if k not in ("runs_dir", "out")}
 
 
+def earlier_records(path: Path, args, names: tuple[str, ...]) -> list[dict]:
+    """Records already in a result file; refuse a file written with other options."""
+    if not path.exists():
+        return []
+    saved = json.loads(path.read_text())
+    stored = saved["meta"]["options"]
+    changed = {
+        n: (stored.get(n), getattr(args, n))
+        for n in names
+        if stored.get(n) != getattr(args, n)
+    }
+    if changed:
+        raise ValueError(f"{path.name} was written with other options: {changed}")
+    return saved["records"]
+
+
 def write_json(path: str | Path, payload) -> Path:
     """Write a JSON file, creating the folder, and print its path."""
     path = Path(path)
