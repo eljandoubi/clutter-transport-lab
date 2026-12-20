@@ -461,7 +461,7 @@ In K clutter of shape 2 the ratios are 1.08, 1.14, 0.90 and 0.55, against 1.09, 
 | Path | Content |
 |---|---|
 | `src/clutter_transport/clutter.py` | clutter models, chunked reproducible streams, target injection |
-| `src/clutter_transport/runs.py`, `cli.py` | model registry, named hold-out streams, resumable training runs, option helpers of the scripts |
+| `src/clutter_transport/runs.py`, `cli.py` | model registry, named hold-out streams (test, validation, calibration, target, scene), resumable training runs, option helpers of the scripts, and the check that a resumed result file was written with the same options |
 | `src/clutter_transport/references.py` | exact false-alarm laws of the oracle, the matched filters and the sample-covariance plug-in, and the exact clutter log-density |
 | `src/clutter_transport/flow.py` | velocity network, flow matching, RK4 maps, change-of-variables log-density, closed-form Gaussian field |
 | `src/clutter_transport/detectors.py`, `calibration.py` | detector statistics, plug-in estimators, exceedance counts for every detector |
@@ -490,7 +490,7 @@ python scripts/report.py --results results --figures
 python scripts/update_readme.py
 ```
 
-`runs/` holds the saved weights and is not tracked. The side runs use the same scripts with other options: `--d 16 --models gauss,k2 --n-train 100000 --seeds 0,1,2` for `train_flows.py` and `e1_calibration.py` with `--out results/d16`, and `--models gauss,k2 --n-train 1000000 --seeds 0,1,2` with `--out results/n1e6`. The Makefile has one target per step: `make pilot`, `train`, `e1` to `e6`, `side` and `report`.
+`runs/` holds the saved weights and is not tracked. A script that finds a result file written with other sizes, step counts or solver steps stops with an error instead of mixing the two settings: write to another `--out`. The side runs use the same scripts with other options: `--d 16 --models gauss,k2 --n-train 100000 --seeds 0,1,2` for `train_flows.py` and `e1_calibration.py` with `--out results/d16`, and `--models gauss,k2 --n-train 1000000 --seeds 0,1,2` with `--out results/n1e6`. The Makefile has one target per step: `make pilot`, `train`, `e1` to `e6`, `side` and `report`.
 
 ## Method notes
 
