@@ -66,7 +66,7 @@ def main(argv=None) -> None:
     p.add_argument("--seeds", default="0,1,2,3,4")
     p.add_argument("--step", type=int, default=32000)
     p.add_argument("--n-test", type=int, default=2_000_000)
-    p.add_argument("--rk-steps", type=int, default=8)
+    p.add_argument("--rk-steps", type=int, default=16)
     p.add_argument("--n-integration", type=int, default=100_000)
     p.add_argument("--quick", action="store_true", help="tiny sizes for CI")
     args = p.parse_args(argv)
