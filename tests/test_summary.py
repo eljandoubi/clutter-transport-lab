@@ -92,6 +92,8 @@ def test_loss_error_correlation_sign():
         records.append(e2_record(i, 1000, {1: loss}, counts))
     out = loss_error_correlation(records, "gauss")
     assert out["n_points"] == 4 and math.isclose(out["spearman_all"], 1.0)
+    assert out["levels_used"] == [0.1, 0.01, 0.001]
+    assert math.isclose(out["spearman_by_n_train"][1000], 1.0)
     for r, loss in zip(records, [4.0, 3.0, 2.0, 1.0], strict=True):
         r["fm_loss"]["1"] = loss
     assert math.isclose(loss_error_correlation(records, "gauss")["spearman_all"], -1.0)

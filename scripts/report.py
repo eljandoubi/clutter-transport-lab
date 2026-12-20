@@ -186,6 +186,20 @@ def e1_integration_table(data: dict) -> str:
     return "E1 integration check\n\n" + md_table(header, rows)
 
 
+def correlation_table(corr: dict) -> str:
+    """Spearman correlation of loss and error, pooled and within each training size."""
+    sizes = sorted({n for c in corr.values() for n in c["spearman_by_n_train"]})
+    levels = next(iter(corr.values()))["levels_used"]
+    names = ", ".join(LEVEL_NAMES.get(v, str(v)) for v in levels)
+    header = ["model", "pairs", "all sizes"] + [f"n_train {n}" for n in sizes]
+    table = []
+    for model, c in corr.items():
+        within = [f"{c['spearman_by_n_train'][n]:.2f}" for n in sizes]
+        table.append([model, c["n_points"], f"{c['spearman_all']:.2f}"] + within)
+    title = "E2 Spearman correlation of held-out loss and mean absolute log10 ratio"
+    return f"{title} over the levels {names}\n\n{md_table(header, table)}"
+
+
 def e2_tables(data: dict, out: Path) -> list[str]:
     optimum = data["meta"].get("optimal_loss", {})
     rows = budget_rows(data["records"], optimum)
@@ -241,9 +255,7 @@ def e2_tables(data: dict, out: Path) -> list[str]:
     text.append(
         "E2 checkpoint of the lowest validation loss\n\n" + md_table(header, table)
     )
-    text.append(
-        "E2 rank correlation of loss and error\n\n" + json.dumps(corr, indent=1)
-    )
+    text.append(correlation_table(corr))
     return text
 
 

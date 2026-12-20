@@ -194,8 +194,10 @@ def loss_error_points(records: list[dict], model: str, n_levels: int = 3):
 def loss_error_correlation(records: list[dict], model: str, n_levels: int = 3) -> dict:
     """Spearman correlation of held-out loss with the mean absolute log-ratio."""
     losses, errors, sizes = loss_error_points(records, model, n_levels)
+    first = next(r for r in records if r["model"] == model)
     out = {
         "n_points": len(losses),
+        "levels_used": first["levels"][:n_levels],
         "spearman_all": float(sps.spearmanr(losses, errors)[0]),
     }
     out["spearman_by_n_train"] = {
