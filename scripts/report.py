@@ -17,9 +17,12 @@ from clutter_transport.summary import (
     density_rows,
     loss_error_correlation,
     loss_error_points,
+    paired_rows,
+    pilot_rows,
     power_rows,
     selected_rows,
     shift_rows,
+    theory_gaps,
 )
 
 DETECTORS_E1 = ("oracle", "learned", "plugin_gauss", "plugin_compound")
@@ -37,9 +40,17 @@ def md_table(header, rows) -> str:
     return "\n".join(lines)
 
 
-def span(lo: float, hi: float, digits: int = 2) -> str:
+def sig(x: float) -> str:
+    """Format a ratio with three significant digits."""
+    return f"{x:.0f}" if x >= 100 else f"{x:.1f}" if x >= 10 else f"{x:.2f}"
+
+
+def span(lo: float, hi: float, digits: int | None = None) -> str:
     """Format a range, collapsing equal ends into one number."""
-    a, b = f"{lo:.{digits}f}", f"{hi:.{digits}f}"
+    if digits is None:
+        a, b = sig(lo), sig(hi)
+    else:
+        a, b = f"{lo:.{digits}f}", f"{hi:.{digits}f}"
     return a if a == b else f"{a} to {b}"
 
 
@@ -65,9 +76,9 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 def ratio_cell(r: dict) -> str:
     """Mean ratio, range over seeds and the number of seeds whose interval covers."""
     if r["covered"] is None:
-        return f"{r['ratio_mean']:.2f}"
+        return sig(r["ratio_mean"])
     rng = span(r["ratio_min"], r["ratio_max"])
-    return f"{r['ratio_mean']:.2f} ({rng}) {r['covered']}/{r['n_seeds']}"
+    return f"{sig(r['ratio_mean'])} ({rng}) {r['covered']}/{r['n_seeds']}"
 
 
 def ratio_tables(rows: list[dict], detectors, title: str) -> list[str]:
@@ -78,18 +89,20 @@ def ratio_tables(rows: list[dict], detectors, title: str) -> list[str]:
         if not sub:
             continue
         levels = sorted({r["level"] for r in sub}, reverse=True)
+        sizes = sorted({r["n_train"] for r in sub})
         table = []
-        for n_train in sorted({r["n_train"] for r in sub}):
+        for n_train in sizes:
             for det in detectors:
                 found = {
                     r["level"]: r
                     for r in sub
                     if r["n_train"] == n_train and r["detector"] == det
                 }
+                if det == "oracle" and n_train != sizes[0]:
+                    continue  # the oracle does not depend on the training size
                 if found:
-                    table.append(
-                        [n_train, det] + [ratio_cell(found[v]) for v in levels]
-                    )
+                    label = "any" if det == "oracle" else n_train
+                    table.append([label, det] + [ratio_cell(found[v]) for v in levels])
         header = ["n_train", "detector"] + [LEVEL_NAMES.get(v, str(v)) for v in levels]
         text.append(f"{title} {model}\n\n{md_table(header, table)}")
     return text
@@ -109,11 +122,54 @@ def expected_rows(data: dict) -> list[dict]:
     return rows
 
 
+def signed_range(lo: float, hi: float) -> str:
+    """Format a signed interval, collapsing equal ends into one number."""
+    a, b = f"{lo:+.2f}", f"{hi:+.2f}"
+    return a if a == b else f"{a} to {b}"
+
+
+def paired_table(data: dict, step: int, out: Path) -> str:
+    rows = paired_rows(data["records"], step)
+    write_csv(out / "e1_paired.csv", rows)
+    levels = sorted({r["level"] for r in rows}, reverse=True)
+    table = []
+    for model in MODEL_ORDER:
+        for n_train in sorted({r["n_train"] for r in rows if r["model"] == model}):
+            found = {
+                r["level"]: r
+                for r in rows
+                if r["model"] == model and r["n_train"] == n_train
+            }
+            cells = [
+                f"{c['diff_mean']:+.2f} ({signed_range(c['ci_low'], c['ci_high'])})"
+                for c in (found[v] for v in levels)
+            ]
+            table.append([model, found[levels[0]]["baseline"], n_train] + cells)
+    header = ["model", "baseline", "n_train"]
+    header += [LEVEL_NAMES.get(v, str(v)) for v in levels]
+    title = (
+        "E1 learned minus plug-in, log10 of measured over nominal, paired over seeds"
+    )
+    return f"{title} (95 percent bootstrap interval)\n\n{md_table(header, table)}"
+
+
+def pilot_table(data: dict, out: Path) -> str:
+    """Mean absolute log10 ratio of the validation pilot at its last step."""
+    step = max(r["step"] for r in data["rows"])
+    rows = pilot_rows(data["rows"], step)
+    write_csv(out / "pilot_summary.csv", [{"step": step} | r for r in rows])
+    header = ["learning rate", "width", "cells", "mean abs log10 ratio"]
+    table = [[r["lr"], r["hidden"], r["cells"], f"{r['error']:.3f}"] for r in rows]
+    title = f"Pilot at {step} steps, mean over models and sizes"
+    return f"{title}\n\n{md_table(header, table)}"
+
+
 def e1_tables(data: dict, step: int, out: Path) -> list[str]:
     rows = calibration_rows(data["records"], DETECTORS_E1, step) + expected_rows(data)
     write_csv(out / "e1_calibration.csv", rows)
     title = "E1 measured over nominal false-alarm rate:"
-    return ratio_tables(rows, DETECTORS_E1 + ("plugin_exact",), title)
+    tables = ratio_tables(rows, DETECTORS_E1 + ("plugin_exact",), title)
+    return tables + [paired_table(data, step, out)]
 
 
 def e1_integration_table(data: dict) -> str:
@@ -154,12 +210,28 @@ def e2_tables(data: dict, out: Path) -> list[str]:
         header = ["n_train", "steps"] + [f"log10 ratio {n}" for n in names]
         text.append(f"E2 {model}\n\n{md_table(header + [loss_name], table)}")
     selected = selected_rows(data["records"])
-    flat = [{k: v for k, v in r.items() if not isinstance(v, list)} for r in selected]
+    levels = data["records"][0]["levels"]
+    flat = [
+        {
+            "model": r["model"],
+            "n_train": r["n_train"],
+            "level": level,
+            "n_seeds": r["n_seeds"],
+            "ratio_mean": r["ratio_mean"][i],
+            "ratio_min": r["ratio_min"][i],
+            "ratio_max": r["ratio_max"][i],
+            "covered": r["covered"][i],
+            "selected_steps": " ".join(str(s) for s in r["selected_steps"]),
+        }
+        for r in selected
+        for i, level in enumerate(levels)
+    ]
     write_csv(out / "e2_selected.csv", flat)
     table = []
     for r in selected:
         cells = [
-            f"{r['ratio_mean'][i]:.2f} ({span(r['ratio_min'][i], r['ratio_max'][i])}) "
+            f"{sig(r['ratio_mean'][i])} "
+            f"({span(r['ratio_min'][i], r['ratio_max'][i])}) "
             f"{r['covered'][i]}/{r['n_seeds']}"
             for i in range(len(names))
         ]
@@ -192,11 +264,28 @@ def e3_tables(data: dict, out: Path) -> list[str]:
                     if r["detector"] == det and r["alpha"] == alpha
                 }
                 pd = [f"{cells[s]['pd_mean']:.3f}" for s in snrs]
-                table.append([det] + pd + [f"{cells[snrs[-1]]['pauc_mean']:.3f}"])
-            header = ["detector"] + [f"{s} dB" for s in snrs] + ["pAUC at 24 dB"]
+                pauc = [f"{cells[s]['pauc_mean']:.3f}" for s in snrs if s in (8, 12)]
+                table.append([det] + pd + pauc)
+            header = ["detector"] + [f"{s} dB" for s in snrs]
+            header += [f"pAUC at {s} dB" for s in snrs if s in (8, 12)]
             title = f"E3 {model} n_train={n_train}: Pd at measured Pfa {alpha:g}"
             text.append(f"{title}\n\n{md_table(header, table)}")
+    if gaps := theory_gaps(data["records"]):
+        header = ["detector", "false-alarm rate", "largest absolute gap"]
+        table = [
+            [g["detector"], f"{g['alpha']:g}", f"{g['max_abs_gap']:.4f}"] for g in gaps
+        ]
+        title = "E3 oracle Pd against the closed form in Gaussian clutter"
+        text.append(f"{title}\n\n{md_table(header, table)}")
     return text
+
+
+def case_order(case: tuple[str, str]) -> tuple:
+    """Patches before scenes, targets by SNR, then the other cases by name."""
+    kind, name = case
+    if name.startswith("target_"):
+        return (kind != "patch", 0, int(name[len("target_") : -len("db")]), name)
+    return (kind != "patch", 1, 0, name)
 
 
 def e4_tables(data: dict, out: Path) -> list[str]:
@@ -206,7 +295,9 @@ def e4_tables(data: dict, out: Path) -> list[str]:
     for model in MODEL_ORDER:
         for n_train in sorted({r["n_train"] for r in rows if r["model"] == model}):
             sub = [r for r in rows if r["model"] == model and r["n_train"] == n_train]
-            cases = list(dict.fromkeys((r["kind"], r["case"]) for r in sub))
+            cases = sorted(
+                dict.fromkeys((r["kind"], r["case"]) for r in sub), key=case_order
+            )
             table = []
             for det in dict.fromkeys(r["detector"] for r in sub):
                 cells = {(r["kind"], r["case"]): r for r in sub if r["detector"] == det}
@@ -261,13 +352,24 @@ def e6_tables(data: dict, out: Path) -> list[str]:
             for i in range(len(levels)):
                 rng = span(r["ratio_min"][i], r["ratio_max"][i])
                 cells.append(
-                    f"{r['ratio_mean'][i]:.2f} ({rng}) {r['covered'][i]}/{r['n_seeds']}"
+                    f"{sig(r['ratio_mean'][i])} ({rng}) "
+                    f"{r['covered'][i]}/{r['n_seeds']}"
                 )
             table.append([r["variant"]] + cells + [f"{r['fm_loss']:.4f}"])
         if table:
             header = ["variant"] + [LEVEL_NAMES.get(v, str(v)) for v in levels]
             text.append(f"E6 {model}\n\n{md_table(header + ['held-out loss'], table)}")
     return text
+
+
+def calibration_line(rows: list[dict], model: str, n_train: int, det: str) -> list:
+    """Calibration rows of one detector, one model and size, sorted by level."""
+    keep = (
+        r
+        for r in rows
+        if (r["model"], r["n_train"], r["detector"]) == (model, n_train, det)
+    )
+    return sorted(keep, key=lambda r: r["level"])
 
 
 def figures(results: Path, step: int) -> None:
@@ -278,35 +380,49 @@ def figures(results: Path, step: int) -> None:
 
     e1 = load(results / "e1_calibration.json")
     if e1:
-        rows = calibration_rows(e1["records"], ("learned", "plugin_gauss"), step)
+        detectors = ("learned", "plugin_gauss", "plugin_compound")
+        rows = calibration_rows(e1["records"], detectors, step)
         colors = color_by_size(rows)
+        largest = max(colors)
         fig, axes = plt.subplots(1, 3, figsize=(10, 3.3), sharey=True)
         for ax, model in zip(axes, MODEL_ORDER, strict=True):
             for n_train in colors:
-                for det, style in (("learned", "-"), ("plugin_gauss", "--")):
-                    sub = sorted(
-                        (
-                            r
-                            for r in rows
-                            if (r["model"], r["n_train"], r["detector"])
-                            == (model, n_train, det)
-                        ),
-                        key=lambda r: r["level"],
+                sub = calibration_line(rows, model, n_train, "learned")
+                if sub:
+                    mean = [r["ratio_mean"] for r in sub]
+                    low = [r["ratio_mean"] - r["ratio_min"] for r in sub]
+                    high = [r["ratio_max"] - r["ratio_mean"] for r in sub]
+                    ax.errorbar(
+                        [r["level"] for r in sub],
+                        mean,
+                        yerr=[low, high],
+                        marker="o",
+                        capsize=2,
+                        lw=1,
+                        color=colors[n_train],
+                        label=f"learned n={n_train}",
                     )
-                    if sub:
-                        ax.plot(
-                            [r["level"] for r in sub],
-                            [r["ratio_mean"] for r in sub],
-                            style,
-                            color=colors[n_train],
-                            marker="o",
-                            label=f"{det} n={n_train}",
-                        )
+            for det, style, color in (
+                ("plugin_gauss", "--", "0.5"),
+                ("plugin_compound", ":", "k"),
+            ):
+                sub = calibration_line(rows, model, largest, det)
+                if sub:
+                    ax.plot(
+                        [r["level"] for r in sub],
+                        [r["ratio_mean"] for r in sub],
+                        style,
+                        color=color,
+                        marker="s",
+                        ms=3,
+                        label=f"{det} n={largest}",
+                    )
             ax.axhline(1.0, color="k", lw=0.8)
             ax.set(xscale="log", yscale="log", title=model)
             ax.set_xlabel("nominal false-alarm rate")
         axes[0].set_ylabel("measured / nominal")
-        axes[0].legend(fontsize=6)
+        axes[0].legend(fontsize=6, loc="upper right")
+        axes[2].legend(fontsize=6, loc="upper right")
         fig.tight_layout()
         fig.savefig(results / "fig_e1_calibration.png", dpi=110)
         plt.close(fig)
@@ -328,6 +444,16 @@ def figures(results: Path, step: int) -> None:
                         color=colors[n_train],
                         label=f"n={n_train}",
                     )
+                    best = min(sub, key=lambda r: r["fm_loss"])
+                    ax.plot(
+                        best["step"],
+                        best["log10_ratio"][2],
+                        marker="*",
+                        ms=13,
+                        ls="",
+                        color="k",
+                        label="lowest mean loss" if n_train == min(colors) else None,
+                    )
             ax.axhline(0.0, color="k", lw=0.8)
             ax.set(xscale="log", title=model)
             ax.set_xlabel("optimiser steps")
@@ -345,10 +471,17 @@ def figures(results: Path, step: int) -> None:
             floor = floors.get(model, loss.min() - 1e-3)
             for n_train, color in colors.items():
                 keep = size == n_train
-                ax.scatter(loss[keep] - floor, error[keep], s=8, color=color)
+                ax.scatter(
+                    loss[keep] - floor,
+                    error[keep],
+                    s=8,
+                    color=color,
+                    label=f"n={n_train}",
+                )
             ax.set(xscale="log", yscale="log", title=model)
             ax.set_xlabel("held-out loss above the floor")
         axes[0].set_ylabel("mean |log10 (measured / nominal)|")
+        axes[0].legend(fontsize=7)
         fig.tight_layout()
         fig.savefig(results / "fig_e2_loss_vs_error.png", dpi=110)
         plt.close(fig)
@@ -398,6 +531,8 @@ def main(argv=None) -> None:
     results = Path(args.results)
     tables = results / "tables"
     blocks = []
+    if data := load(results / "pilot_validation.json"):
+        blocks.append(pilot_table(data, tables))
     if data := load(results / "e1_calibration.json"):
         blocks += e1_tables(data, args.step, tables)
     if data := load(results / "e1_integration.json"):

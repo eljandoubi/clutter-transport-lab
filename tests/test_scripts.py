@@ -1,3 +1,4 @@
+import csv
 import json
 
 import e1_calibration
@@ -34,12 +35,15 @@ def test_train_flows_quick_writes_checkpoints_and_a_summary(tmp_path):
     assert summary["meta"]["options"]["quick"] is True
 
 
-def test_pilot_quick_scores_every_checkpoint(tmp_path):
+def test_pilot_quick_scores_every_checkpoint(tmp_path, capsys):
     args = ["--quick", "--runs-dir", str(tmp_path / "runs"), "--out", str(tmp_path)]
     pilot_validation.main(args)
     rows = json.loads((tmp_path / "pilot_validation.json").read_text())["rows"]
     assert [r["step"] for r in rows] == [10, 20]
     assert all(r["val_fm_loss"] > 0 and len(r["ratio_by_level"]) == 3 for r in rows)
+    report.main(["--results", str(tmp_path)])
+    assert "Pilot at 20 steps" in capsys.readouterr().out
+    assert (tmp_path / "tables" / "pilot_summary.csv").exists()
 
 
 def test_e1_quick_counts_every_detector_and_resumes(dirs):
@@ -127,9 +131,45 @@ def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
     for title in titles + ("E5 density error", "E6 gauss"):
         assert title in printed
     assert "E2 checkpoint of the lowest validation loss" in printed
+    assert "E1 learned minus plug-in" in printed
+    assert "E3 oracle Pd against the closed form" in printed
     tables = out / "tables"
     names = ("e1_calibration", "e2_budget", "e3_power", "e4_shift", "e5_density")
     for name in names + ("e6_ablation",):
         assert (tables / f"{name}.csv").stat().st_size > 0
+    with (tables / "e2_selected.csv").open() as f:
+        selected = list(csv.DictReader(f))
+    assert {"level", "ratio_mean", "covered", "selected_steps"} <= set(selected[0])
+    assert all(float(r["ratio_mean"]) >= 0 for r in selected)
     for name in ("e1_calibration", "e2_budget", "e2_loss_vs_error", "e3_power"):
         assert (out / f"fig_{name}.png").stat().st_size > 0
+
+
+def test_report_formats_ratios_with_three_significant_digits():
+    assert report.sig(6753.9) == "6754"
+    assert report.sig(77.12) == "77.1"
+    assert report.sig(1.157) == "1.16"
+
+
+def test_report_span_collapses_equal_ends():
+    assert report.span(1.001, 1.003) == "1.00"
+    assert report.span(0.96, 1.04) == "0.96 to 1.04"
+    assert report.span(0.1234, 0.5678, 3) == "0.123 to 0.568"
+
+
+def test_report_orders_e4_cases_by_kind_and_snr():
+    cases = [
+        ("scene", "rho_0.7"),
+        ("patch", "target_16db"),
+        ("patch", "power_x4"),
+        ("patch", "target_8db"),
+        ("patch", "target_12db"),
+    ]
+    ordered = sorted(cases, key=report.case_order)
+    assert [name for _, name in ordered] == [
+        "target_8db",
+        "target_12db",
+        "target_16db",
+        "power_x4",
+        "rho_0.7",
+    ]

@@ -7,9 +7,12 @@ from clutter_transport.summary import (
     density_rows,
     log_ratio,
     loss_error_correlation,
+    paired_rows,
+    pilot_rows,
     power_rows,
     selected_rows,
     shift_rows,
+    theory_gaps,
 )
 
 
@@ -203,3 +206,43 @@ def test_selected_rows_take_the_checkpoint_of_lowest_loss_in_each_run():
     assert math.isclose(row["ratio_mean"][0], 1.05)
     assert math.isclose(row["ratio_mean"][1], 1.1)
     assert row["covered"] == [2, 2]
+
+
+def test_paired_rows_subtract_the_plug_in_log_ratio_seed_by_seed():
+    base = {"model": "gauss", "n_train": 100, "levels": [0.1], "n_test": 1000}
+    records = [
+        base | {"seed": 0, "learned": {"5": [200]}, "plugin_gauss": [100]},
+        base | {"seed": 1, "learned": {"5": [400]}, "plugin_gauss": [100]},
+    ]
+    (row,) = paired_rows(records, 5)
+    low = math.log10(2.005 / 1.005)
+    high = math.log10(4.005 / 1.005)
+    assert row["baseline"] == "plugin_gauss" and row["n_seeds"] == 2
+    assert math.isclose(row["diff_mean"], (low + high) / 2)
+    assert low <= row["ci_low"] <= row["diff_mean"] <= row["ci_high"] <= high
+
+
+def test_pilot_rows_average_the_last_step_over_models_and_sizes():
+    rows = [
+        {"lr": 0.001, "hidden": 128, "step": 2, "mean_abs_log10_ratio": 0.9},
+        {"lr": 0.001, "hidden": 128, "step": 8, "mean_abs_log10_ratio": 0.2},
+        {"lr": 0.001, "hidden": 128, "step": 8, "mean_abs_log10_ratio": 0.4},
+        {"lr": 0.002, "hidden": 128, "step": 8, "mean_abs_log10_ratio": 0.1},
+    ]
+    first, second = pilot_rows(rows, 8)
+    assert (first["lr"], first["cells"]) == (0.001, 2)
+    assert math.isclose(first["error"], 0.3)
+    assert (second["lr"], second["cells"], second["error"]) == (0.002, 1, 0.1)
+
+
+def test_theory_gaps_keep_the_largest_gap_over_snr_and_records():
+    record = {
+        "alphas": [0.01, 0.001],
+        "pd": {"oracle_mf": [[0.50, 0.90], [0.40, 0.80]]},
+        "theory": {"oracle_mf": [[0.49, 0.92], [0.40, 0.75]]},
+    }
+    other = {"alphas": [0.01, 0.001], "pd": {}, "theory": {}}
+    first, second = theory_gaps([record, other])
+    assert (first["detector"], first["alpha"]) == ("oracle_mf", 0.001)
+    assert math.isclose(first["max_abs_gap"], 0.05)
+    assert math.isclose(second["max_abs_gap"], 0.02)

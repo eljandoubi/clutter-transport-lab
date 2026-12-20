@@ -7,13 +7,26 @@ from collections import defaultdict
 import numpy as np
 from scipy import stats as sps
 
-from .stats import clopper_pearson
+from .stats import bootstrap_mean_ci, clopper_pearson
 
 MODEL_ORDER = ("gauss", "k2", "k05")
+BASELINES = {"gauss": "plugin_gauss", "k2": "plugin_compound", "k05": "plugin_compound"}
 
 
 def _order(model: str) -> int:
     return MODEL_ORDER.index(model)
+
+
+def pilot_rows(rows: list[dict], step: int) -> list[dict]:
+    """Mean absolute log10 ratio over models and sizes per learning rate and width."""
+    groups = defaultdict(list)
+    for r in rows:
+        if r["step"] == step:
+            groups[(r["lr"], r["hidden"])].append(r["mean_abs_log10_ratio"])
+    return [
+        {"lr": lr, "hidden": hidden, "cells": len(v), "error": float(np.mean(v))}
+        for (lr, hidden), v in sorted(groups.items())
+    ]
 
 
 def detector_counts(record: dict, detector: str, step: int | None):
@@ -62,6 +75,40 @@ def calibration_rows(records: list[dict], detectors, step: int) -> list[dict]:
 def log_ratio(count, n_test: int, level: float) -> float:
     """log10 of measured over nominal rate, with a half count to avoid zero."""
     return float(np.log10((count + 0.5) / n_test / level))
+
+
+def paired_rows(records: list[dict], step: int, seed: int = 0) -> list[dict]:
+    """Learned minus plug-in log-ratio per level, bootstrap interval over seeds."""
+    groups = defaultdict(list)
+    for r in records:
+        groups[(r["model"], r["n_train"])].append(r)
+    rng = np.random.default_rng(seed)
+    rows = []
+    for (model, n_train), items in sorted(
+        groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1])
+    ):
+        baseline = BASELINES[model]
+        n_test = items[0]["n_test"]
+        for i, level in enumerate(items[0]["levels"]):
+            diffs = [
+                log_ratio(r["learned"][str(step)][i], n_test, level)
+                - log_ratio(r[baseline][i], n_test, level)
+                for r in items
+            ]
+            lo, hi = bootstrap_mean_ci(diffs, rng)
+            rows.append(
+                {
+                    "model": model,
+                    "n_train": n_train,
+                    "baseline": baseline,
+                    "level": level,
+                    "n_seeds": len(diffs),
+                    "diff_mean": float(np.mean(diffs)),
+                    "ci_low": lo,
+                    "ci_high": hi,
+                }
+            )
+    return rows
 
 
 def budget_rows(records: list[dict], optimum: dict, n_levels: int = 3) -> list[dict]:
@@ -190,6 +237,21 @@ def power_rows(records: list[dict]) -> list[dict]:
             }
         )
     return rows
+
+
+def theory_gaps(records: list[dict]) -> list[dict]:
+    """Largest gap over SNR between measured oracle Pd and the closed form."""
+    worst: dict[tuple, float] = {}
+    for r in records:
+        for det, by_alpha in r.get("theory", {}).items():
+            for ai, alpha in enumerate(r["alphas"]):
+                gap = np.abs(np.array(r["pd"][det][ai]) - np.array(by_alpha[ai]))
+                key = (det, alpha)
+                worst[key] = max(worst.get(key, 0.0), float(gap.max()))
+    return [
+        {"detector": det, "alpha": alpha, "max_abs_gap": gap}
+        for (det, alpha), gap in sorted(worst.items())
+    ]
 
 
 def shift_rows(records: list[dict]) -> list[dict]:
