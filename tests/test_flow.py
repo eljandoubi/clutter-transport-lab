@@ -1,3 +1,4 @@
+import itertools
 import math
 
 import numpy as np
@@ -5,6 +6,7 @@ import pytest
 import torch
 from scipy.linalg import expm
 
+import clutter_transport.flow as flow_module
 from clutter_transport.flow import (
     REF_VARIANCE,
     VelocityNet,
@@ -174,6 +176,46 @@ def test_optimal_assignment_is_monotone_in_one_dimension():
     rank_z = paired[:, 0].argsort().argsort()
     rank_x = x1[:, 0].argsort().argsort()
     assert torch.equal(rank_z, rank_x)
+
+
+def test_optimal_assignment_matches_the_best_of_all_pairings_in_three_dimensions():
+    gen = torch.Generator().manual_seed(11)
+    z = torch.randn(6, 3, generator=gen)
+    x1 = torch.randn(6, 3, generator=gen)
+
+    def cost(partner):
+        return ((partner - x1) ** 2).sum().item()
+
+    best = min(cost(z[list(p)]) for p in itertools.permutations(range(6)))
+    paired = reorder_by_optimal_assignment(z, x1)
+    assert cost(paired) == pytest.approx(best, rel=1e-5)
+    assert cost(paired) < cost(z)
+    assert sorted(map(tuple, paired.tolist())) == sorted(map(tuple, z.tolist()))
+
+
+def test_unknown_coupling_is_rejected():
+    data = np.zeros((8, 2), dtype=np.float32)
+    with pytest.raises(ValueError, match="coupling"):
+        train_flow(data, 1, coupling="OT")
+
+
+def test_only_the_ot_coupling_pairs_each_batch_by_optimal_assignment(monkeypatch):
+    seen = []
+    original = flow_module.reorder_by_optimal_assignment
+
+    def spy(z, x1):
+        seen.append(len(x1))
+        return original(z, x1)
+
+    monkeypatch.setattr(flow_module, "reorder_by_optimal_assignment", spy)
+    data = np.random.default_rng(0).normal(size=(64, 2)).astype(np.float32)
+    options = {"hidden": 8, "layers": 1, "batch": 16}
+    independent, _ = train_flow(data, 5, coupling="independent", **options)
+    assert seen == []
+    paired, _ = train_flow(data, 5, coupling="ot", **options)
+    assert seen == [16] * 5
+    weights = zip(independent.parameters(), paired.parameters(), strict=True)
+    assert any(not torch.equal(a, b) for a, b in weights)
 
 
 def test_network_file_round_trip(tmp_path):

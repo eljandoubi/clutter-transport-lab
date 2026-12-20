@@ -94,6 +94,8 @@ def train_flow(
     on_checkpoint: Callable[[int, VelocityNet], None] | None = None,
 ) -> tuple[VelocityNet, list[float]]:
     """Train a velocity net by flow matching; returns the EMA net and a loss log."""
+    if coupling not in ("independent", "ot"):
+        raise ValueError(f"coupling must be 'independent' or 'ot', not {coupling!r}")
     torch.manual_seed(seed)
     gen = torch.Generator().manual_seed(seed)
     x_all = torch.as_tensor(data, dtype=torch.float32)
