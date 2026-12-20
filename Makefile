@@ -2,7 +2,7 @@ PYTHON ?= python
 RUNS ?= runs
 OUT ?= results
 
-.PHONY: test lint train pilot e1 e2 e3 e4 report quick
+.PHONY: test lint train pilot e1 e2 e3 e4 e5 e6 side report quick
 
 test:
 	$(PYTHON) -m pytest -q
@@ -28,6 +28,20 @@ e3:
 
 e4:
 	$(PYTHON) scripts/e4_shift.py --runs-dir $(RUNS) --out $(OUT)
+
+e5:
+	$(PYTHON) scripts/e5_density.py --runs-dir $(RUNS) --out $(OUT)
+
+e6:
+	$(PYTHON) scripts/e6_ablation.py --runs-dir $(RUNS) --out $(OUT)
+
+side:
+	$(PYTHON) scripts/train_flows.py --d 16 --models gauss,k2 --n-train 100000 --seeds 0,1,2 --runs-dir $(RUNS) --out $(OUT)/d16
+	$(PYTHON) scripts/e1_calibration.py --d 16 --models gauss,k2 --n-train 100000 --seeds 0,1,2 --runs-dir $(RUNS) --out $(OUT)/d16
+	$(PYTHON) scripts/train_flows.py --models gauss,k2 --n-train 1000000 --seeds 0,1,2 --runs-dir $(RUNS) --out $(OUT)/n1e6
+	$(PYTHON) scripts/e1_calibration.py --models gauss,k2 --n-train 1000000 --seeds 0,1,2 --runs-dir $(RUNS) --out $(OUT)/n1e6
+	$(PYTHON) scripts/report.py --results $(OUT)/d16
+	$(PYTHON) scripts/report.py --results $(OUT)/n1e6
 
 report:
 	$(PYTHON) scripts/report.py --results $(OUT) --figures
