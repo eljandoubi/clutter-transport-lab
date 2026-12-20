@@ -36,9 +36,16 @@ def test_hold_out_streams_are_distinct_per_model_dimension_and_kind():
         stream_seed(make_clutter(m, d), kind)
         for m in ("gauss", "k2", "k05")
         for d in (2, 4, 8, 16)
-        for kind in ("test", "validation", "target", "scene")
+        for kind in ("test", "validation", "target", "scene", "calibration")
     }
-    assert len(seeds) == 48
+    assert len(seeds) == 60
+
+
+def test_calibration_stream_is_independent_of_the_test_stream():
+    c = Clutter(2)
+    test = holdout(c, 1000, "test")
+    calibration = holdout(c, 1000, "calibration")
+    assert np.intersect1d(test, calibration).size == 0
 
 
 def test_hold_out_is_a_prefix_of_every_longer_stream():
