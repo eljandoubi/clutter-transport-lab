@@ -11,9 +11,10 @@ Numbers are the learned detector's measured false-alarm rate divided by the nomi
 - Training size. In Gaussian clutter the ratio at 1e-3 is 717, 4.64 and 1.16 for 1,000, 10,000 and 100,000 training vectors after 32,000 steps (E1). At 100,000 vectors it is 0.98, 1.03, 1.16 and 1.41 at 1e-1, 1e-2, 1e-3 and 1e-4, against 1.00, 1.00, 0.98 and 0.88 for the sample-covariance plug-in.
 - Tail depth and clutter model. At 100,000 vectors the ratio at 1e-4 is 1.41 in Gaussian clutter, 0.66 in K clutter of shape 2 and 2.60 at shape 0.5, and shape 0.5 is the farthest from nominal at 1e-2, 1e-3 and 1e-4. At 1,000 and 10,000 vectors the error grows with the depth of the tail in every model, and in E1 no learned cell has more than 2 of 5 seeds whose interval contains the nominal rate.
 - Against plug-ins. In K clutter of shape 2 the Gaussian plug-in measures 60.3 and 363 times nominal at 1e-3 and 1e-4, and the learned detector 0.97 and 0.66 without knowing the family. A plug-in that knows the family stays between 0.97 and 1.04 times nominal at 100,000 vectors.
-- Training budget (E2). The checkpoint of lowest validation loss measures 2.31, 3.55 and 7.33 times nominal at 1e-3 for 10,000 vectors (Gaussian, shape 2, shape 0.5). The loss ranks flows and checkpoints well, with a Spearman correlation of 0.91 to 0.97 with the error, but its minimum is not the calibration minimum.
-- Power and shifts (E3, E4). In Gaussian clutter with 100,000 vectors the learned energy detects 0.765 at 12 dB and a measured rate of 1e-3, against 0.742 for the exact energy. In shape 2 scenes with the covariance shifted to 0.7 the AUROC is 0.985 for the learned statistic, 0.942 for the exact energy and 0.429 for the Gaussian plug-in.
-- Density (E5). The divergence from the exact law at 100,000 vectors and 32,000 steps is 0.014 nats in Gaussian clutter and 0.046 nats in K clutter of shape 2.
+- Training budget (E2). The checkpoint of lowest validation loss measures 2.04, 3.55 and 7.33 times nominal at 1e-3 for 10,000 vectors (Gaussian, shape 2, shape 0.5). The loss ranks flows and checkpoints, with a Spearman correlation of 0.91 to 0.97 with the error over all sizes and 0.64 to 0.99 inside one size, but its minimum is not always the calibration minimum.
+- Power (E3). The learned energy does not rank targets like the exact energy, and the difference depends on the target direction. In Gaussian clutter with 100,000 vectors it detects 0.682 at 12 dB and a measured rate of 1e-3 for a target on the clutter ridge and 0.765 at Doppler 1, against 0.742 for the exact energy at every Doppler: a gap of -0.060 at the ridge and +0.022 at Doppler 1. In K clutter of shape 2 the gap at 16 dB runs from -0.251 to +0.245 over six Dopplers.
+- Shifts (E4). In shape 2 scenes with the covariance shifted to 0.7 the AUROC is 0.985 for the learned statistic, 0.943 for the compound plug-in, 0.942 for the exact energy and 0.429 for the Gaussian plug-in. For targets on the clutter ridge in shape 0.5 clutter the learned energy has an AUROC of 0.565 at 16 dB, against 0.794 for the exact energy.
+- Density (E5). The divergence from the exact law at 100,000 vectors and 32,000 steps, with 16 RK4 steps, is 0.014 nats in Gaussian clutter and 0.051 nats in K clutter of shape 2. With 8 steps the same flows read 0.0004 and 0.0034 nats lower.
 - Coupling and width (E6). At 10,000 vectors and 8,000 steps no variant is a clear improvement on the baseline at 1e-3 or 1e-4. The optimal-transport coupling measures 5.68 times nominal at 1e-3 in Gaussian clutter, against 1.90 for independent coupling at the same batch, and the wider network 4.46 against 2.20 in K clutter of shape 2.
 - Larger training set. With 1,000,000 vectors the ratios at 1e-3 and 1e-4 are 1.06 and 1.13 in Gaussian clutter, against 1.16 and 1.41 at 100,000. At shape 2 they are 0.90 and 0.55, against 0.97 and 0.66, so that tail moves away from nominal.
 - Sixteen cells. At 100,000 vectors the learned ratios at 1e-3 and 1e-4 are 1.08 and 1.27 in Gaussian clutter, against 1.16 and 1.41 at eight cells, and 1.75 and 1.69 in K clutter of shape 2, against 0.97 and 0.66.
@@ -27,10 +28,11 @@ Numbers are the learned detector's measured false-alarm rate divided by the nomi
 | Clutter models | `gauss`: circular complex Gaussian. `k2`, `k05`: compound Gaussian $x = \sqrt{\tau}\, g$ with $g \sim \mathcal{CN}(0, \Sigma)$ and $\tau$ gamma distributed with unit mean and shape 2 or 0.5 (K-distributed amplitude). |
 | Reference law | standard complex Gaussian, so $\|z\|^2$ has the $\mathrm{Gamma}(d, 1)$ law |
 | Velocity field | MLP with 3 hidden layers of 128 units, SiLU, input $[x, t, \sin(2\pi k t), \cos(2\pi k t)]$ for $k = 1, \dots, 8$ |
-| Training | flow matching on linear paths, independent coupling, AdamW without weight decay, learning rate 0.002 after 100 warm-up steps, batch 512, EMA 0.999 of the weights; weights saved at 250 to 32,000 steps |
+| Training | flow matching on linear paths, independent coupling, AdamW without weight decay, learning rate 0.002 after 100 warm-up steps, batch 512, EMA of the weights with decay $\min(0.999, (1 + t)/(10 + t))$ at step $t$, which reaches 0.999 near step 9,000; weights saved at 250 to 32,000 steps |
 | Training sizes, seeds | 1,000, 10,000 and 100,000 clutter vectors; seeds 0 to 4 (a seed changes the training sample and the initialisation) |
-| Solver | fixed-step RK4 from $t = 1$ to $t = 0$: 16 steps in E1, 8 steps elsewhere |
-| Hold-out data | fixed clutter-only test and validation streams per model, never used for training. The validation stream chose the learning rate, the width and the E2 checkpoints; the test stream chose nothing |
+| Solver | fixed-step RK4 from $t = 1$ to $t = 0$: 16 steps in E1, E5 and the side runs, 8 steps in E2, E3, E4 and E6 |
+| Hold-out data | fixed clutter-only test and validation streams per model, never used for training. A stream is a list of chunks of 100,000 vectors, each drawn from its own seed, so the first $n$ vectors of a stream are the same for every $n$. The pilot and E2 read the validation stream: it chose the learning rate, the width and the E2 checkpoints. The test stream chose nothing |
+| Target (E3, E4) | steering vector $p_k = e^{i \omega k}/\sqrt{d}$ with $\omega$ in radians per cell, a uniform random phase, and an amplitude that sets the output SNR $\lvert a \rvert^2 p^H \Sigma^{-1} p$. The clutter spectrum $0.36 / (1.64 - 1.6 \cos \omega)$ is 9.0 at $\omega = 0$ (the clutter ridge), 4.0 at 0.25, 1.5 at 0.5, 0.46 at 1, 0.16 at 2 and 0.11 at $\pi$ |
 
 The learning rate and the width came from `scripts/pilot_validation.py`: two models (`gauss`, `k2`), training sizes 10,000 and 100,000, three learning rates and two widths, one flow per setting trained with seed 100 and scored at 2,000 and 8,000 steps on the validation stream. The table gives the mean absolute log10 of the measured over nominal rate at 1e-1, 1e-2 and 1e-3, averaged over the four model and size pairs.
 
@@ -49,7 +51,9 @@ Learning rate 0.002 with width 128 had the lowest mean error, 0.174 against 0.19
 
 ## Results
 
-Tables are copied from `results/tables/tables.md`; CSV files and figures are in `results/`. A false-alarm cell is the measured rate divided by the nominal rate, written `mean (range over seeds) k/n`, where `k` of the `n` seeds have a 95 percent Clopper-Pearson interval that contains the nominal rate.
+Tables are copied from `results/tables/tables.md` (and from the tables of `results/d16` and `results/n1e6` for the side runs) by `scripts/update_readme.py`, and a test checks that they still match; CSV files and figures are in `results/`. A false-alarm cell is the measured rate divided by the nominal rate, written `mean (range over seeds) k/n`, where `k` of the `n` seeds have a 95 percent Clopper-Pearson interval that contains the nominal rate. Intervals over seeds are 95 percent Student-t intervals of the mean of the per-seed values, which assume roughly normal seed-to-seed differences. Every seed is scored on the same test stream, so those intervals leave out the sampling noise of the stream.
+
+Re-runs. The pilot and E2 to E6 ran in full on the final code. E1 and the two side runs keep their first counts. Their test streams of 2,000,000 vectors are bit-for-bit the same under the final generator, since that length is a multiple of the chunk size of 100,000, and a new evaluation of five of their flows gave identical counts. The generator change did alter the 20,000 and 50,000 vector sets. E5, the held-out losses of the pilot, E2 and E6, and the E3 target vectors were redone.
 
 ### E1 calibration at 32,000 steps
 
@@ -100,21 +104,21 @@ Protocol: 45 flows (three models, training sizes 1,000, 10,000 and 100,000, five
 | 100000 | plugin_gauss | 2.16 (2.15 to 2.17) 0/5 | 15.2 (15.1 to 15.3) 0/5 | 115 (115 to 116) 0/5 | 905 (897 to 913) 0/5 |
 | 100000 | plugin_compound | 1.01 (1.00 to 1.01) 2/5 | 1.00 (0.98 to 1.02) 3/5 | 0.99 (0.96 to 1.01) 5/5 | 0.97 (0.94 to 1.00) 5/5 |
 
-**E1 learned minus plug-in, log10 of measured over nominal, paired over seeds (95 percent bootstrap interval)**
+**E1 learned minus plug-in, log10 of measured over nominal, paired over seeds (95 percent t interval over seeds)**
 
 | model | baseline | n_train | 1e-1 | 1e-2 | 1e-3 | 1e-4 |
 |---|---|---|---|---|---|---|
-| gauss | plugin_gauss | 1000 | +0.94 (+0.92 to +0.97) | +1.90 (+1.86 to +1.94) | +2.87 (+2.82 to +2.94) | +3.90 (+3.81 to +3.99) |
-| gauss | plugin_gauss | 10000 | +0.09 (+0.08 to +0.10) | +0.31 (+0.28 to +0.35) | +0.66 (+0.61 to +0.73) | +1.15 (+1.06 to +1.25) |
-| gauss | plugin_gauss | 100000 | -0.01 (-0.01) | +0.01 (+0.00 to +0.02) | +0.07 (+0.06 to +0.10) | +0.20 (+0.16 to +0.25) |
-| k2 | plugin_compound | 1000 | +0.80 (+0.77 to +0.84) | +1.70 (+1.65 to +1.76) | +2.62 (+2.54 to +2.71) | +3.52 (+3.42 to +3.64) |
-| k2 | plugin_compound | 10000 | +0.15 (+0.15 to +0.16) | +0.52 (+0.50 to +0.53) | +1.00 (+0.96 to +1.03) | +1.56 (+1.50 to +1.62) |
-| k2 | plugin_compound | 100000 | +0.04 (+0.04) | +0.07 (+0.06 to +0.08) | -0.01 (-0.03 to +0.01) | -0.20 (-0.24 to -0.16) |
-| k05 | plugin_compound | 1000 | +0.69 (+0.67 to +0.71) | +1.58 (+1.53 to +1.64) | +2.50 (+2.42 to +2.59) | +3.43 (+3.31 to +3.56) |
-| k05 | plugin_compound | 10000 | +0.18 (+0.17 to +0.18) | +0.63 (+0.62 to +0.64) | +1.22 (+1.19 to +1.24) | +1.88 (+1.84 to +1.92) |
-| k05 | plugin_compound | 100000 | +0.03 (+0.03 to +0.04) | +0.13 (+0.12 to +0.14) | +0.27 (+0.24 to +0.31) | +0.42 (+0.37 to +0.48) |
+| gauss | plugin_gauss | 1000 | +0.94 (+0.90 to +0.98) | +1.90 (+1.83 to +1.96) | +2.87 (+2.78 to +2.96) | +3.90 (+3.75 to +4.05) |
+| gauss | plugin_gauss | 10000 | +0.09 (+0.07 to +0.11) | +0.31 (+0.26 to +0.37) | +0.66 (+0.56 to +0.76) | +1.15 (+1.00 to +1.29) |
+| gauss | plugin_gauss | 100000 | -0.01 (-0.01 to -0.00) | +0.01 (-0.00 to +0.03) | +0.07 (+0.04 to +0.11) | +0.20 (+0.12 to +0.27) |
+| k2 | plugin_compound | 1000 | +0.80 (+0.76 to +0.85) | +1.70 (+1.61 to +1.79) | +2.62 (+2.48 to +2.75) | +3.52 (+3.35 to +3.69) |
+| k2 | plugin_compound | 10000 | +0.15 (+0.15 to +0.16) | +0.52 (+0.49 to +0.54) | +1.00 (+0.94 to +1.05) | +1.56 (+1.46 to +1.66) |
+| k2 | plugin_compound | 100000 | +0.04 (+0.04 to +0.05) | +0.07 (+0.05 to +0.09) | -0.01 (-0.05 to +0.02) | -0.20 (-0.26 to -0.14) |
+| k05 | plugin_compound | 1000 | +0.69 (+0.65 to +0.72) | +1.58 (+1.50 to +1.67) | +2.50 (+2.36 to +2.65) | +3.43 (+3.23 to +3.64) |
+| k05 | plugin_compound | 10000 | +0.18 (+0.17 to +0.18) | +0.63 (+0.62 to +0.64) | +1.22 (+1.18 to +1.25) | +1.88 (+1.82 to +1.95) |
+| k05 | plugin_compound | 100000 | +0.03 (+0.03 to +0.04) | +0.13 (+0.11 to +0.15) | +0.27 (+0.22 to +0.33) | +0.42 (+0.34 to +0.51) |
 
-In Gaussian clutter the plug-in detector follows the oracle row from 10,000 vectors on, as the `plugin_exact` row predicts. At 100,000 vectors the learned detector measures 0.98, 1.03, 1.16 and 1.41 times the nominal rate at 1e-1, 1e-2, 1e-3 and 1e-4. On the same test stream its excess over the plug-in is +0.07 in log10 at 1e-3 and +0.20 at 1e-4, so it gives 1.2 and 1.6 times the false alarms of the plug-in. At 10,000 vectors the learned ratios are 1.23, 2.09, 4.64 and 12.8. At 1,000 vectors the 32,000-step flow has overfit its training set, with a held-out loss far above the optimum (E2), and the ratios run from 8.46 to 6754.
+In Gaussian clutter the plug-in detector follows the oracle row from 10,000 vectors on, as the `plugin_exact` row predicts. At 1,000 vectors the five seeds of `plugin_gauss` give 0.57 to 1.12 at 1e-4, all below the 1.27 of `plugin_exact`, and the oracle row shows that the test stream is 11.5 percent light at that level (177 counts against 200 expected). At 100,000 vectors the learned detector measures 0.98, 1.03, 1.16 and 1.41 times the nominal rate at 1e-1, 1e-2, 1e-3 and 1e-4. On the same test stream its excess over the plug-in is +0.07 in log10 at 1e-3 and +0.20 at 1e-4, so it gives 1.2 and 1.6 times the false alarms of the plug-in. At 10,000 vectors the learned ratios are 1.23, 2.09, 4.64 and 12.8. At 1,000 vectors the 32,000-step flow has overfit its training set, with a held-out loss far above the optimum (E2), and the ratios run from 8.46 to 6754.
 
 In K-distributed clutter of shape 2 the Gaussian plug-in measures 2.08, 10.6, 60.3 and 363 times nominal from 10,000 vectors on, because its threshold assumes the wrong law. The compound plug-in knows the family and measures 0.99, 0.99, 1.00 and 1.04 at 100,000 vectors. The learned detector knows neither the family nor the covariance and measures 1.09, 1.17, 0.97 and 0.66. Its rate is off by a factor of 1.03 at 1e-3 and 1.5 at 1e-4, against 60 and 363 for the Gaussian plug-in, and at 1e-4 it is below nominal, so the learned tail is lighter than the clutter tail.
 
@@ -122,7 +126,7 @@ At shape 0.5 the Gaussian plug-in measures 2.16, 15.2, 115 and 905 at 100,000 ve
 
 In every model the learned error shrinks with the training size and, at 1,000 and 10,000 vectors, grows with the depth of the tail. At 100,000 vectors it still grows with the depth in Gaussian clutter and at shape 0.5, while at shape 2 the ratio crosses 1 between 1e-2 and 1e-3, with 1.17, 0.97 and 0.66 at 1e-2, 1e-3 and 1e-4. No learned cell has more than 2 of 5 seeds whose interval contains the nominal rate. At 100,000 vectors the plug-in with the right family has 5 of 5 at 1e-3 and 1e-4 in all three models.
 
-Integration. RK4 with 16 steps matches a 64-step solution to a median relative error of 1e-4 to 2e-4 in the squared norm for 10,000 and 100,000 training vectors. The counts at 1e-3 on 100,000 test vectors differ by at most 6 of about 200 (shape 0.5, 100,000 training vectors: 194 against 200). With 8 steps, as in E2 to E6, the counts at 1e-3 for 100,000 training vectors are 131 against 132 (Gaussian), 93 against 91 (shape 2) and 191 against 200 (shape 0.5). The 1,000-vector flows are rougher, with a largest tail error of 0.1 at 16 steps. The full table is in `results/tables/tables.md`.
+Integration. On the seed-0 flow of each model and size, RK4 with 16 steps matches a 64-step solution to a median relative error of 1e-4 to 2e-4 in the squared norm for 10,000 and 100,000 training vectors. The counts at 1e-3 on 100,000 test vectors differ by at most 6 of about 200 (shape 0.5, 100,000 training vectors: 194 against 200). With 8 steps, as in E2 to E6, the counts at 1e-3 for 100,000 training vectors are 131 against 132 (Gaussian), 93 against 91 (shape 2) and 191 against 200 (shape 0.5). The 1,000-vector flows are rougher, with a largest tail error of 0.1 at 16 steps. The full table is in `results/tables/tables.md`.
 
 ![E1 calibration](results/fig_e1_calibration.png)
 
@@ -130,14 +134,14 @@ The figure shows the mean over seeds with the range as a bar. Solid lines are th
 
 ### E2 training budget
 
-Protocol: the same 45 flows at eight checkpoints from 250 to 32,000 steps, 200,000 test vectors per checkpoint (a rate of 1e-4 rests on about 20 counts) and RK4 with 8 steps. Validation vectors, 50,000 per model, give the held-out flow-matching loss. For each run the table keeps the checkpoint with the lowest validation loss, a rule that uses clutter only and no false-alarm counts, and its last column lists the checkpoint each seed picked. Every checkpoint is tabulated in `results/tables/tables.md`.
+Protocol: the same 45 flows at eight checkpoints from 250 to 32,000 steps, 200,000 test vectors per checkpoint (a rate of 1e-4 rests on about 20 counts) and RK4 with 8 steps. Validation vectors, 50,000 per model (the first 50,000 of the validation stream), give the held-out flow-matching loss. For each run the table keeps the checkpoint with the lowest validation loss, a rule that uses clutter only and no false-alarm counts, and its last column lists the checkpoint each seed picked. Every checkpoint is tabulated in `results/tables/tables.md`.
 
 **E2 checkpoint of the lowest validation loss**
 
 | model | n_train | 1e-1 | 1e-2 | 1e-3 | 1e-4 | steps picked per seed |
 |---|---|---|---|---|---|---|
 | gauss | 1000 | 2.09 (1.89 to 2.33) 0/5 | 5.33 (4.39 to 6.61) 0/5 | 15.5 (11.7 to 20.7) 0/5 | 51.5 (34.6 to 73.2) 0/5 | 2000 2000 2000 2000 2000 |
-| gauss | 10000 | 1.15 (1.12 to 1.20) 0/5 | 1.50 (1.34 to 1.80) 0/5 | 2.31 (1.77 to 3.26) 0/5 | 4.00 (2.60 to 7.00) 0/5 | 8000 8000 8000 16000 16000 |
+| gauss | 10000 | 1.14 (1.11 to 1.18) 0/5 | 1.43 (1.32 to 1.56) 0/5 | 2.04 (1.77 to 2.48) 0/5 | 3.12 (2.60 to 4.00) 0/5 | 8000 8000 8000 8000 8000 |
 | gauss | 100000 | 0.99 (0.98 to 1.01) 4/5 | 1.01 (0.98 to 1.06) 4/5 | 1.16 (1.04 to 1.27) 1/5 | 1.44 (1.20 to 1.65) 2/5 | 32000 32000 32000 32000 32000 |
 | k2 | 1000 | 2.75 (2.58 to 2.93) 0/5 | 11.7 (10.6 to 12.7) 0/5 | 54.6 (48.2 to 60.5) 0/5 | 274 (238 to 312) 0/5 | 2000 2000 2000 2000 2000 |
 | k2 | 10000 | 1.33 (1.29 to 1.37) 0/5 | 2.21 (2.09 to 2.34) 0/5 | 3.55 (3.08 to 3.87) 0/5 | 5.81 (5.15 to 6.90) 0/5 | 16000 16000 16000 16000 16000 |
@@ -146,154 +150,217 @@ Protocol: the same 45 flows at eight checkpoints from 250 to 32,000 steps, 200,0
 | k05 | 10000 | 1.41 (1.40 to 1.43) 0/5 | 2.96 (2.86 to 3.04) 0/5 | 7.33 (6.17 to 8.04) 0/5 | 19.6 (14.9 to 23.3) 0/5 | 16000 16000 16000 16000 16000 |
 | k05 | 100000 | 1.08 (1.07 to 1.09) 0/5 | 1.35 (1.32 to 1.38) 0/5 | 1.89 (1.63 to 2.15) 0/5 | 2.60 (1.90 to 3.15) 0/5 | 32000 32000 32000 32000 32000 |
 
-Gaussian clutter. At 1,000 vectors the calibration error at 1e-3 is smallest after 500 steps (+0.89 in log10, a factor 7.8) and rises at every later checkpoint, to +2.87 after 32,000 steps. The held-out loss is lowest at 2,000 steps. At 10,000 vectors the error is smallest at 8,000 steps (+0.31, a factor 2.0) and rises to +0.65 after 32,000 steps, while the mean loss is lowest at 16,000 steps. At 100,000 vectors the error is +0.08 at 8,000 steps, +0.04 at 16,000 steps and +0.06 at 32,000 steps, where the loss is lowest. The checkpoint chosen by the loss measures 15.5, 2.31 and 1.16 times nominal at 1e-3 for 1,000, 10,000 and 100,000 vectors, against 717, 4.64 and 1.16 at 32,000 steps in E1.
+**E2 Spearman correlation of held-out loss and mean absolute log10 ratio over the levels 1e-1, 1e-2, 1e-3**
+
+| model | pairs | all sizes | n_train 1000 | n_train 10000 | n_train 100000 |
+|---|---|---|---|---|---|
+| gauss | 120 | 0.91 | 0.64 | 0.85 | 0.97 |
+| k2 | 120 | 0.97 | 0.95 | 0.94 | 0.99 |
+| k05 | 120 | 0.97 | 0.89 | 0.85 | 0.97 |
+
+Gaussian clutter. At 1,000 vectors the calibration error at 1e-3 is smallest after 500 steps (+0.89 in log10, a factor 7.8) and rises at every later checkpoint, to +2.87 after 32,000 steps. The held-out loss is lowest at 2,000 steps. At 10,000 vectors the error is smallest at 8,000 steps (+0.31, a factor 2.0) and rises to +0.65 after 32,000 steps, while the mean loss is lowest at 8,000 steps as well. At 100,000 vectors the error is +0.08 at 8,000 steps, +0.04 at 16,000 steps and +0.06 at 32,000 steps, where the loss is lowest. The checkpoint chosen by the loss measures 15.5, 2.04 and 1.16 times nominal at 1e-3 for 1,000, 10,000 and 100,000 vectors, against 717, 4.64 and 1.16 at 32,000 steps in E1.
 
 K-distributed clutter of shape 2. At 10,000 vectors the error at 1e-3 is smallest at 8,000 steps (+0.36, a factor 2.3) and the loss picks 16,000 steps, which measure 3.55 times nominal. At 100,000 vectors the error at 1e-3 stays within 0.08 from 8,000 steps on, and the checkpoint picked by the loss, 32,000 steps, measures 0.96 times nominal with all five seeds covering. On about 20 counts, the rate at 1e-4 falls below nominal as training goes on, from +0.05 in log10 at 8,000 steps to -0.23 at 32,000 steps, in line with the lighter learned tail seen in E1. The Spearman correlation of loss and error is 0.97 over the 120 flow and checkpoint pairs.
 
 K-distributed clutter of shape 0.5. At 10,000 vectors the error at 1e-3 is smallest at 8,000 steps (+0.69, a factor 4.9) and the loss picks 16,000 steps, which measure 7.33 times nominal. At 100,000 vectors the error stops improving after 16,000 steps (+0.27 at 16,000 and +0.28 at 32,000), and the checkpoint picked by the loss, 32,000 steps, measures 1.89 and 2.60 times nominal at 1e-3 and 1e-4.
 
-Across the three models the best checkpoint at 1e-3 comes after 500 to 1,000 steps for 1,000 vectors and after 8,000 steps for 10,000 vectors, and between 8,000 and 32,000 steps for 100,000 vectors. The useful budget grows with the sample size and steps beyond it raise the error. The held-out loss has a Spearman correlation of 0.91, 0.97 and 0.97 (Gaussian, shape 2, shape 0.5) with the mean absolute log ratio over the 120 flow and checkpoint pairs of each model, so it ranks flows and checkpoints well. Its minimum is not the calibration minimum. At 100,000 vectors in Gaussian clutter the loss keeps falling from 16,000 to 32,000 steps while the error at 1e-4 grows from +0.10 to +0.16. At 10,000 vectors in K clutter it picks 16,000 steps where the error is smallest at 8,000. It cannot replace a count on held-out clutter.
+Across the three models the best checkpoint at 1e-3 comes after 500 to 1,000 steps for 1,000 vectors and after 8,000 steps for 10,000 vectors, and between 8,000 and 32,000 steps for 100,000 vectors. The useful budget grows with the sample size and steps beyond it raise the error. The held-out loss has a Spearman correlation of 0.91, 0.97 and 0.97 (Gaussian, shape 2, shape 0.5) with the mean absolute log ratio. Each model has 120 flow and checkpoint pairs, pooled over the three training sizes and over the levels 1e-1, 1e-2 and 1e-3 (1e-4 is left out, it rests on about 20 counts). Inside one training size the correlation is lower, from 0.64 to 0.99. In Gaussian clutter it is 0.64, 0.85 and 0.97 for 1,000, 10,000 and 100,000 vectors. At shape 2 it is 0.95, 0.94 and 0.99, and at shape 0.5 it is 0.89, 0.85 and 0.97. Part of the pooled value therefore comes from the training size. The loss ranks flows and checkpoints, and its minimum is not always the calibration minimum. At 100,000 vectors in Gaussian clutter the loss keeps falling from 16,000 to 32,000 steps while the error at 1e-4 grows from +0.10 to +0.16. At 10,000 vectors in K clutter it picks 16,000 steps where the error is smallest at 8,000. It cannot replace a count on held-out clutter.
 
 ![E2 budget](results/fig_e2_budget.png)
 
 ![E2 loss against error](results/fig_e2_loss_vs_error.png)
 
-The first figure plots the mean log10 ratio at 1e-3 against the steps, with a star at the checkpoint of lowest mean loss. The second plots every flow and checkpoint, with the loss above its floor on the horizontal axis; the floor is the closed-form optimum for the Gaussian model and the lowest loss seen for the K models.
+The first figure plots the mean log10 ratio at 1e-3 against the steps, with a star at the checkpoint of lowest mean loss. The second plots every flow and checkpoint, with the loss above its floor on the horizontal axis. In the Gaussian model the floor is the closed-form optimum. For the K models it is the lowest loss seen minus 0.001, so the lowest point sits at 1e-3 on the logarithmic axis.
 
 ### E3 detection power
 
-Protocol: flows at 32,000 steps with training sizes 10,000 and 100,000, five seeds. Every detector gets its threshold from 400,000 clutter-only vectors at the measured false-alarm rate, so calibration error does not enter and the table compares how well each statistic ranks targets above clutter. A target with a known steering vector and a uniform random phase is added to the same 50,000 clutter vectors at each SNR. `oracle_mf` and `oracle_nmf` are coherent matched filters with the exact covariance, a reference for a detector that knows the steering vector. The three energy detectors use no steering vector. `learned_energy` is the squared norm in the reference space. The tables give the detection probability at a measured false-alarm rate of 1e-3 for 100,000 training vectors, and the partial area under the ROC curve up to a rate of 1e-2, divided by 1e-2, at 8 and 12 dB; the other sizes are in `results/tables/tables.md`.
+Protocol: flows at 32,000 steps with training sizes 10,000 and 100,000, five seeds. Every detector gets its threshold from 400,000 clutter-only vectors at the measured false-alarm rate, so calibration error does not enter and the tables compare how well each statistic ranks targets above clutter. A target with a steering vector of Doppler $\omega$ and a uniform random phase (see Setup) is added to the same 50,000 clutter vectors at each SNR. The six Dopplers are 0 (the clutter ridge), 0.25, 0.5, 1, 2 and $\pi$ radians per cell. `oracle_mf` and `oracle_nmf` are coherent matched filters with the exact covariance, a reference for a detector that knows the steering vector. None of the three energy detectors uses a steering vector. The exact energy $x^H \Sigma^{-1} x$ depends on the target only through the output SNR, so its power is the same at every Doppler. So is the power of any monotone function of it, such as the squared norm of an exact map in Gaussian clutter. A difference between `learned_energy`, the squared norm in the reference space, and `oracle_energy` that changes with the Doppler therefore shows that the learned squared norm is not a function of the exact energy alone. Three tables give the detection probability at a measured false-alarm rate of 1e-3 for 100,000 training vectors at the clutter ridge. Their last columns give the partial area under the ROC curve up to a rate of 1e-2, divided by 1e-2, at 8 and 12 dB. Three more give the detection probability of `learned_energy` minus that of `oracle_energy` for every Doppler, with a 95 percent t interval over the five seeds. `results/tables/tables.md` and `results/tables/e3_power.csv` hold the other Dopplers, the other size and the plug-in detectors.
 
-**E3 gauss n_train=100000: Pd at measured Pfa 0.001**
-
-| detector | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB | pAUC at 8 dB | pAUC at 12 dB |
-|---|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.004 | 0.018 | 0.142 | 0.765 | 1.000 | 1.000 | 1.000 | 0.249 | 0.850 |
-| oracle_energy | 0.004 | 0.017 | 0.130 | 0.742 | 1.000 | 1.000 | 1.000 | 0.236 | 0.836 |
-| oracle_mf | 0.019 | 0.099 | 0.502 | 0.979 | 1.000 | 1.000 | 1.000 | 0.645 | 0.988 |
-| oracle_nmf | 0.009 | 0.039 | 0.216 | 0.762 | 0.999 | 1.000 | 1.000 | 0.404 | 0.884 |
-| plugin_energy | 0.004 | 0.017 | 0.130 | 0.743 | 1.000 | 1.000 | 1.000 | 0.237 | 0.837 |
-| plugin_mf | 0.019 | 0.099 | 0.502 | 0.979 | 1.000 | 1.000 | 1.000 | 0.645 | 0.988 |
-| plugin_nmf | 0.009 | 0.039 | 0.216 | 0.762 | 0.999 | 1.000 | 1.000 | 0.404 | 0.884 |
-
-**E3 k2 n_train=100000: Pd at measured Pfa 0.001**
+**E3 gauss n_train=100000, Doppler 0.00: Pd at measured Pfa 0.001**
 
 | detector | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB | pAUC at 8 dB | pAUC at 12 dB |
 |---|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.001 | 0.002 | 0.003 | 0.014 | 0.279 | 1.000 | 1.000 | 0.016 | 0.070 |
-| oracle_energy | 0.002 | 0.002 | 0.004 | 0.018 | 0.373 | 1.000 | 1.000 | 0.018 | 0.079 |
-| oracle_mf | 0.004 | 0.012 | 0.087 | 0.797 | 0.999 | 1.000 | 1.000 | 0.284 | 0.904 |
-| oracle_nmf | 0.039 | 0.137 | 0.384 | 0.747 | 0.966 | 0.999 | 1.000 | 0.528 | 0.844 |
-| plugin_energy | 0.002 | 0.002 | 0.004 | 0.018 | 0.370 | 1.000 | 1.000 | 0.018 | 0.079 |
-| plugin_mf | 0.004 | 0.012 | 0.087 | 0.796 | 0.999 | 1.000 | 1.000 | 0.284 | 0.903 |
-| plugin_nmf | 0.039 | 0.137 | 0.383 | 0.746 | 0.966 | 0.999 | 1.000 | 0.528 | 0.844 |
+| learned_energy | 0.004 | 0.015 | 0.114 | 0.682 | 1.000 | 1.000 | 1.000 | 0.218 | 0.803 |
+| oracle_energy | 0.004 | 0.016 | 0.129 | 0.742 | 1.000 | 1.000 | 1.000 | 0.232 | 0.838 |
+| oracle_mf | 0.019 | 0.096 | 0.491 | 0.979 | 1.000 | 1.000 | 1.000 | 0.638 | 0.989 |
+| oracle_nmf | 0.010 | 0.039 | 0.216 | 0.769 | 0.999 | 1.000 | 1.000 | 0.396 | 0.885 |
+| plugin_energy | 0.004 | 0.016 | 0.130 | 0.743 | 1.000 | 1.000 | 1.000 | 0.232 | 0.838 |
+| plugin_mf | 0.019 | 0.096 | 0.490 | 0.979 | 1.000 | 1.000 | 1.000 | 0.638 | 0.989 |
+| plugin_nmf | 0.010 | 0.039 | 0.216 | 0.769 | 0.999 | 1.000 | 1.000 | 0.396 | 0.885 |
 
-**E3 k05 n_train=100000: Pd at measured Pfa 0.001**
+**E3 k2 n_train=100000, Doppler 0.00: Pd at measured Pfa 0.001**
 
 | detector | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB | pAUC at 8 dB | pAUC at 12 dB |
 |---|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.001 | 0.001 | 0.002 | 0.002 | 0.015 | 0.775 | 1.000 | 0.007 | 0.015 |
-| oracle_energy | 0.001 | 0.001 | 0.002 | 0.003 | 0.012 | 0.438 | 1.000 | 0.008 | 0.015 |
-| oracle_mf | 0.002 | 0.003 | 0.010 | 0.087 | 0.976 | 1.000 | 1.000 | 0.057 | 0.601 |
-| oracle_nmf | 0.264 | 0.402 | 0.581 | 0.774 | 0.929 | 0.991 | 1.000 | 0.660 | 0.838 |
-| plugin_energy | 0.001 | 0.001 | 0.002 | 0.003 | 0.012 | 0.447 | 1.000 | 0.008 | 0.015 |
-| plugin_mf | 0.001 | 0.003 | 0.010 | 0.086 | 0.976 | 1.000 | 1.000 | 0.057 | 0.601 |
-| plugin_nmf | 0.264 | 0.402 | 0.580 | 0.774 | 0.929 | 0.991 | 1.000 | 0.660 | 0.838 |
+| learned_energy | 0.001 | 0.001 | 0.002 | 0.008 | 0.187 | 1.000 | 1.000 | 0.009 | 0.032 |
+| oracle_energy | 0.001 | 0.002 | 0.003 | 0.017 | 0.375 | 1.000 | 1.000 | 0.017 | 0.080 |
+| oracle_mf | 0.004 | 0.012 | 0.084 | 0.792 | 0.999 | 1.000 | 1.000 | 0.286 | 0.903 |
+| oracle_nmf | 0.040 | 0.141 | 0.390 | 0.754 | 0.968 | 0.999 | 1.000 | 0.531 | 0.847 |
+| plugin_energy | 0.001 | 0.002 | 0.003 | 0.017 | 0.372 | 1.000 | 1.000 | 0.017 | 0.079 |
+| plugin_mf | 0.004 | 0.012 | 0.085 | 0.794 | 0.999 | 1.000 | 1.000 | 0.285 | 0.903 |
+| plugin_nmf | 0.040 | 0.140 | 0.389 | 0.753 | 0.968 | 0.999 | 1.000 | 0.531 | 0.847 |
+
+**E3 k05 n_train=100000, Doppler 0.00: Pd at measured Pfa 0.001**
+
+| detector | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB | pAUC at 8 dB | pAUC at 12 dB |
+|---|---|---|---|---|---|---|---|---|---|
+| learned_energy | 0.001 | 0.001 | 0.001 | 0.002 | 0.007 | 0.179 | 1.000 | 0.005 | 0.007 |
+| oracle_energy | 0.001 | 0.001 | 0.002 | 0.003 | 0.013 | 0.440 | 1.000 | 0.008 | 0.015 |
+| oracle_mf | 0.002 | 0.004 | 0.011 | 0.102 | 0.979 | 1.000 | 1.000 | 0.060 | 0.620 |
+| oracle_nmf | 0.260 | 0.398 | 0.579 | 0.777 | 0.929 | 0.991 | 1.000 | 0.654 | 0.836 |
+| plugin_energy | 0.001 | 0.001 | 0.002 | 0.003 | 0.013 | 0.450 | 1.000 | 0.008 | 0.015 |
+| plugin_mf | 0.002 | 0.004 | 0.011 | 0.102 | 0.979 | 1.000 | 1.000 | 0.060 | 0.620 |
+| plugin_nmf | 0.260 | 0.398 | 0.578 | 0.776 | 0.929 | 0.991 | 1.000 | 0.654 | 0.836 |
+
+**E3 gauss n_train=100000: Pd of learned_energy minus oracle_energy at measured Pfa 0.001 (95 percent t interval)**
+
+| Doppler | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB |
+|---|---|---|---|---|---|---|---|
+| 0.00 | -0.000 (-0.000 to -0.000) | -0.001 (-0.002 to +0.000) | -0.015 (-0.024 to -0.007) | -0.060 (-0.089 to -0.030) | -0.000 (-0.001 to -0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 0.25 | -0.000 (-0.001 to -0.000) | -0.001 (-0.003 to +0.000) | -0.009 (-0.021 to +0.003) | -0.026 (-0.055 to +0.004) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 0.50 | -0.000 (-0.000 to +0.000) | -0.001 (-0.002 to +0.000) | -0.007 (-0.016 to +0.002) | -0.016 (-0.037 to +0.004) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 1.00 | +0.000 (-0.000 to +0.001) | +0.001 (+0.000 to +0.002) | +0.012 (+0.003 to +0.022) | +0.022 (+0.004 to +0.040) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 2.00 | +0.000 (-0.000 to +0.000) | +0.000 (-0.001 to +0.001) | +0.004 (-0.005 to +0.014) | +0.005 (-0.014 to +0.024) | +0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+| 3.14 | -0.000 (-0.000 to +0.000) | -0.000 (-0.002 to +0.001) | +0.002 (-0.009 to +0.012) | +0.007 (-0.016 to +0.029) | -0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.000 (+0.000 to +0.000) |
+
+**E3 k2 n_train=100000: Pd of learned_energy minus oracle_energy at measured Pfa 0.001 (95 percent t interval)**
+
+| Doppler | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB |
+|---|---|---|---|---|---|---|---|
+| 0.00 | -0.000 (-0.000 to -0.000) | -0.001 (-0.001 to -0.000) | -0.001 (-0.001 to -0.001) | -0.009 (-0.011 to -0.007) | -0.188 (-0.261 to -0.115) | -0.000 (-0.001 to -0.000) | +0.000 (+0.000 to +0.000) |
+| 0.25 | -0.000 (-0.000 to -0.000) | -0.001 (-0.001 to -0.000) | -0.002 (-0.002 to -0.002) | -0.011 (-0.012 to -0.010) | -0.243 (-0.301 to -0.185) | -0.001 (-0.004 to +0.001) | +0.000 (+0.000 to +0.000) |
+| 0.50 | -0.000 (-0.000 to -0.000) | -0.000 (-0.001 to -0.000) | -0.001 (-0.001 to -0.001) | -0.012 (-0.013 to -0.011) | -0.251 (-0.284 to -0.218) | -0.003 (-0.008 to +0.003) | +0.000 (+0.000 to +0.000) |
+| 1.00 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.001 (-0.001 to -0.001) | -0.004 (-0.006 to -0.002) | -0.094 (-0.144 to -0.045) | -0.000 (-0.000 to -0.000) | +0.000 (+0.000 to +0.000) |
+| 2.00 | +0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.002 (+0.001 to +0.002) | +0.016 (+0.010 to +0.022) | +0.095 (-0.036 to +0.226) | -0.051 (-0.121 to +0.019) | +0.000 (+0.000 to +0.000) |
+| 3.14 | +0.000 (-0.000 to +0.000) | +0.000 (+0.000 to +0.000) | +0.003 (+0.002 to +0.004) | +0.035 (+0.026 to +0.044) | +0.245 (+0.135 to +0.356) | -0.052 (-0.127 to +0.022) | +0.000 (+0.000 to +0.000) |
+
+**E3 k05 n_train=100000: Pd of learned_energy minus oracle_energy at measured Pfa 0.001 (95 percent t interval)**
+
+| Doppler | 0 dB | 4 dB | 8 dB | 12 dB | 16 dB | 20 dB | 24 dB |
+|---|---|---|---|---|---|---|---|
+| 0.00 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.001 (-0.002 to -0.001) | -0.006 (-0.009 to -0.003) | -0.262 (-0.353 to -0.170) | -0.000 (-0.000 to +0.000) |
+| 0.25 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.001 to -0.000) | -0.001 (-0.002 to -0.001) | -0.006 (-0.009 to -0.003) | -0.256 (-0.440 to -0.073) | -0.000 (-0.000 to +0.000) |
+| 0.50 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.001 to -0.000) | -0.001 (-0.002 to -0.001) | -0.006 (-0.008 to -0.004) | -0.289 (-0.362 to -0.216) | -0.000 (-0.000 to -0.000) |
+| 1.00 | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to +0.000) | -0.000 (-0.000 to -0.000) | -0.000 (-0.000 to +0.000) | +0.002 (-0.000 to +0.005) | +0.333 (+0.237 to +0.430) | -0.000 (-0.000 to +0.000) |
+| 2.00 | -0.000 (-0.000 to +0.000) | -0.000 (-0.000 to -0.000) | +0.001 (+0.000 to +0.001) | +0.012 (-0.009 to +0.033) | +0.127 (-0.003 to +0.257) | +0.168 (-0.120 to +0.456) | -0.045 (-0.130 to +0.039) |
+| 3.14 | +0.001 (-0.002 to +0.005) | +0.014 (-0.008 to +0.036) | +0.052 (+0.002 to +0.102) | +0.173 (+0.044 to +0.303) | +0.503 (+0.241 to +0.765) | +0.406 (+0.201 to +0.611) | -0.026 (-0.058 to +0.006) |
 
 **E3 oracle Pd against the closed form in Gaussian clutter**
 
 | detector | false-alarm rate | largest absolute gap |
 |---|---|---|
-| oracle_energy | 0.001 | 0.0066 |
-| oracle_energy | 0.01 | 0.0045 |
-| oracle_mf | 0.001 | 0.0117 |
-| oracle_mf | 0.01 | 0.0027 |
+| oracle_energy | 0.001 | 0.0083 |
+| oracle_energy | 0.01 | 0.0026 |
+| oracle_mf | 0.001 | 0.0094 |
+| oracle_mf | 0.01 | 0.0041 |
 
-In Gaussian clutter with 100,000 training vectors the three energy detectors have close power at a measured rate of 1e-3: 0.142 for `learned_energy`, 0.130 for `oracle_energy` and 0.130 for `plugin_energy` at 8 dB, and 0.765, 0.742 and 0.743 at 12 dB. With 10,000 training vectors `learned_energy` falls to 0.102 and 0.661. The matched filter reaches 0.502 at 8 dB and 0.979 at 12 dB, and its normalised version 0.216 and 0.762.
+In Gaussian clutter with 100,000 training vectors the exact and the sample-covariance energy detectors have the same power: at the ridge 0.129 and 0.130 at 8 dB, and 0.742 and 0.743 at 12 dB. `learned_energy` does not. At the ridge it has 0.114 at 8 dB and 0.682 at 12 dB, which is 0.015 and 0.060 below `oracle_energy` (t intervals -0.024 to -0.007 and -0.089 to -0.030, and all five seeds are below). At Doppler 1 it has 0.142 and 0.765, which is 0.012 and 0.022 above, and at Doppler 2 and $\pi$ the gap is within 0.01 of zero. The sign of the gap therefore depends on the direction: the gain at Doppler 1 comes with a loss at the clutter ridge, where the clutter power is the largest. With 10,000 training vectors the gap at 12 dB runs from +0.045 at the ridge to -0.119 at Doppler 2. At the ridge the matched filter reaches 0.491 at 8 dB and 0.979 at 12 dB, and its normalised version 0.216 and 0.769.
 
-In K clutter of shape 2 the energy detectors are weak at this rate, with 0.014 for `learned_energy` and 0.018 for `oracle_energy` at 12 dB, and at 16 dB `learned_energy` has 0.279 against 0.373. The normalised matched filter leads up to 8 dB (0.384 against 0.087 for the matched filter) and the matched filter leads from 12 dB. At shape 0.5 `learned_energy` is above `oracle_energy` at 20 dB (0.775 against 0.438), and the normalised matched filter reaches 0.581 at 8 dB where the matched filter has 0.010.
+In K clutter of shape 2 the energy detectors are weak at this rate: at 16 dB `oracle_energy` has 0.375 against 0.999 for the matched filter, and at 12 dB 0.017 against 0.792. The normalised matched filter leads up to 8 dB (0.390 against 0.084 for the matched filter) and the matched filter leads from 12 dB. `learned_energy` moves further from the exact energy than in Gaussian clutter, in both directions. At 16 dB it has 0.187 at the ridge, 0.124 at Doppler 0.5, 0.280 at Doppler 1, 0.468 at Doppler 2 and 0.618 at $\pi$, a gap to `oracle_energy` from -0.251 to +0.245. With 10,000 vectors the gap at 16 dB runs from +0.361 at the ridge to -0.355 at Doppler 2.
 
-The learned energy ranks targets about as well as the exact energy in Gaussian clutter at 100,000 vectors and differs from it in K clutter, in both directions. The oracle detectors agree with the closed forms in Gaussian clutter to within 0.012, with 400,000 clutter vectors fixing each threshold.
+At shape 0.5 the exact energy is almost blind below 20 dB (0.013 at 16 dB and 0.440 at 20 dB), and the normalised matched filter reaches 0.579 at 8 dB where the matched filter has 0.011. At 20 dB `learned_energy` has 0.179 at the ridge, 0.775 at Doppler 1 and 0.845 at $\pi$, a gap to `oracle_energy` from -0.289 to +0.406, and at 16 dB it has 0.516 at $\pi$ against 0.013.
+
+The learned energy does not rank targets like the exact energy in any of the three models. Its power depends on the direction of the target, by up to 0.06 in Gaussian clutter at 100,000 vectors and by a quarter or more in K clutter, and a single direction can show a gain or a loss. A detector built on it would need its power checked on the directions of interest. The oracle detectors agree with the closed forms in Gaussian clutter to within 0.010 at every Doppler, with 400,000 clutter vectors fixing each threshold.
 
 ![E3 power](results/fig_e3_power.png)
 
-The figure shows the detection probability at a measured false-alarm rate of 1e-3 against the SNR for 100,000 training vectors; `plugin_energy` and `oracle_energy` overlap.
+The figure shows the detection probability at a measured false-alarm rate of 1e-3 against the SNR for 100,000 training vectors, at the clutter ridge (top row) and at Doppler 1 (bottom row). The sample-covariance detectors overlap the exact ones and are left out.
 
 ### E4 contaminated windows and shifted scenes
 
-Protocol: the same flows. A window has 16 cells and two of them carry a target of 8, 12 or 16 dB or a power outlier four times the clutter power; the score of a window is the largest cell statistic, 2,000 windows per case. A scene has 64 cells and its score is the Kolmogorov-Smirnov distance of the cell statistics to the reference law of the detector; the shifted scenes change the correlation to 0.7 or 0.9 or the texture shape. The table gives the AUROC of the clean case against each contaminated or shifted case, 500 scenes per case, for 100,000 training vectors.
+Protocol: the same flows. A window has 16 cells. Two of them carry a target of 8, 12 or 16 dB, steered at Doppler 1 (`target` columns) or at Doppler 0, the clutter ridge (`ridge` columns), or a power outlier four times the clutter power. The score of a window is the largest cell statistic, with 2,000 windows per case. In the patch columns `plugin_energy` is the energy with the sample covariance, and an AUROC does not depend on the law that the energy is compared with. A scene has 64 cells and its score is the Kolmogorov-Smirnov distance of the cell statistics to the reference law of the detector. That law is $\mathrm{Gamma}(d, 1)$ for the learned statistic and for `plugin_gauss`, the exact law of the model for `oracle_energy`, and, in K clutter only, the compound law at a shape fitted on the training vectors for `plugin_compound`. The shifted scenes change the correlation to 0.7 or 0.9 or the texture shape. The tables give the AUROC of the clean case against each contaminated or shifted case, 500 scenes per case, for 100,000 training vectors. Every seed draws its own windows and scenes. The tables for 10,000 vectors are in `results/tables/tables.md`.
 
 **E4 gauss n_train=100000: AUROC**
 
-| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_k05 | scene: texture_k2 |
-|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.824 | 0.995 | 1.000 | 0.998 | 1.000 | 1.000 | 1.000 | 0.999 |
-| oracle_energy | 0.817 | 0.994 | 1.000 | 0.999 | 1.000 | 1.000 | 1.000 | 0.999 |
-| plugin_energy | 0.818 | 0.994 | 1.000 | 0.999 | 1.000 | 1.000 | 1.000 | 0.999 |
-| oracle_mf | 0.971 | 1.000 | 1.000 |  |  |  |  |  |
+| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: ridge_8db | patch: ridge_12db | patch: ridge_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_k05 | scene: texture_k2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| learned_energy | 0.824 | 0.995 | 1.000 | 0.809 | 0.991 | 1.000 | 0.998 | 1.000 | 1.000 | 1.000 | 0.999 |
+| oracle_energy | 0.817 | 0.994 | 1.000 | 0.814 | 0.994 | 1.000 | 0.999 | 1.000 | 1.000 | 1.000 | 0.999 |
+| plugin_energy | 0.818 | 0.994 | 1.000 | 0.815 | 0.994 | 1.000 | 0.999 |  |  |  |  |
+| oracle_mf | 0.971 | 1.000 | 1.000 | 0.970 | 1.000 | 1.000 |  |  |  |  |  |
+| plugin_gauss |  |  |  |  |  |  |  | 1.000 | 1.000 | 1.000 | 0.999 |
 
 **E4 k2 n_train=100000: AUROC**
 
-| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_gauss | scene: texture_k05 |
-|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.551 | 0.732 | 0.977 | 0.826 | 0.985 | 1.000 | 0.993 | 0.999 |
-| oracle_energy | 0.554 | 0.735 | 0.985 | 0.836 | 0.942 | 0.997 | 1.000 | 0.999 |
-| plugin_energy | 0.554 | 0.734 | 0.985 | 0.836 | 0.429 | 0.998 | 0.001 | 0.993 |
-| oracle_mf | 0.896 | 0.995 | 1.000 |  |  |  |  |  |
+| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: ridge_8db | patch: ridge_12db | patch: ridge_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_gauss | scene: texture_k05 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| learned_energy | 0.551 | 0.732 | 0.977 | 0.512 | 0.605 | 0.945 | 0.826 | 0.985 | 1.000 | 0.993 | 0.999 |
+| oracle_energy | 0.554 | 0.735 | 0.985 | 0.552 | 0.734 | 0.985 | 0.836 | 0.942 | 0.997 | 1.000 | 0.999 |
+| plugin_energy | 0.554 | 0.734 | 0.985 | 0.552 | 0.734 | 0.984 | 0.836 |  |  |  |  |
+| oracle_mf | 0.896 | 0.995 | 1.000 | 0.893 | 0.997 | 1.000 |  |  |  |  |  |
+| plugin_compound |  |  |  |  |  |  |  | 0.943 | 0.997 | 1.000 | 0.999 |
+| plugin_gauss |  |  |  |  |  |  |  | 0.429 | 0.998 | 0.001 | 0.993 |
 
 **E4 k05 n_train=100000: AUROC**
 
-| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_gauss | scene: texture_k2 |
-|---|---|---|---|---|---|---|---|---|
-| learned_energy | 0.506 | 0.573 | 0.857 | 0.659 | 0.863 | 0.997 | 0.999 | 0.893 |
-| oracle_energy | 0.513 | 0.563 | 0.793 | 0.674 | 0.720 | 0.873 | 1.000 | 1.000 |
-| plugin_energy | 0.513 | 0.563 | 0.794 | 0.674 | 0.211 | 0.912 | 0.000 | 0.007 |
-| oracle_mf | 0.770 | 0.957 | 0.998 |  |  |  |  |  |
+| detector | patch: target_8db | patch: target_12db | patch: target_16db | patch: ridge_8db | patch: ridge_12db | patch: ridge_16db | patch: power_x4 | scene: rho_0.7 | scene: rho_0.9 | scene: texture_gauss | scene: texture_k2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| learned_energy | 0.506 | 0.573 | 0.857 | 0.489 | 0.491 | 0.565 | 0.659 | 0.863 | 0.997 | 0.999 | 0.893 |
+| oracle_energy | 0.513 | 0.563 | 0.793 | 0.515 | 0.564 | 0.794 | 0.674 | 0.720 | 0.873 | 1.000 | 1.000 |
+| plugin_energy | 0.513 | 0.563 | 0.794 | 0.515 | 0.565 | 0.794 | 0.674 |  |  |  |  |
+| oracle_mf | 0.770 | 0.957 | 0.998 | 0.772 | 0.958 | 0.998 |  |  |  |  |  |
+| plugin_compound |  |  |  |  |  |  |  | 0.721 | 0.871 | 1.000 | 1.000 |
+| plugin_gauss |  |  |  |  |  |  |  | 0.211 | 0.912 | 0.000 | 0.007 |
 
-Patches. In Gaussian clutter with 100,000 training vectors the three energy detectors are within 0.007 of each other, with 0.824 for `learned_energy`, 0.817 for `oracle_energy` and 0.818 for `plugin_energy` at 8 dB. In K clutter of shape 2 `learned_energy` is below the exact energy by up to 0.010 (0.826 against 0.836 for the power outlier). At shape 0.5 it is above it at 16 dB (0.857 against 0.793) and below it for the outlier (0.659 against 0.674). With 10,000 vectors the gap at shape 2 reaches 0.037 (0.948 against 0.985 at 16 dB). The matched filter is far ahead at 8 dB, with 0.971, 0.896 and 0.770 for the three models.
+Patches. In Gaussian clutter with 100,000 training vectors the three energy detectors are within 0.007 of each other. A target of 8 dB at Doppler 1 gives 0.824 for `learned_energy`, 0.817 for `oracle_energy` and 0.818 for `plugin_energy`, and at the ridge 0.809, 0.814 and 0.815. In K clutter of shape 2 `learned_energy` is below the exact energy by up to 0.010 for targets at Doppler 1 and for the power outlier (0.977 against 0.985 at 16 dB, 0.826 against 0.836). Targets at the ridge widen the gap to 0.129 (0.605 against 0.734 at 12 dB). At shape 0.5 `learned_energy` is above the exact energy for a target of 16 dB at Doppler 1 (0.857 against 0.793), and far below it at the ridge (0.565 against 0.794). There it is at chance level at 8 and 12 dB (0.489 and 0.491). With 10,000 vectors the gap at shape 2 reaches 0.037 at Doppler 1 (0.948 against 0.985 at 16 dB) and changes sign at the ridge (0.995 against 0.985). The matched filter is far ahead at 8 dB, with 0.971, 0.896 and 0.770 for the three models.
 
-Scenes. In Gaussian clutter every detector has an AUROC of at least 0.999 for the four shifts. In K clutter the Gaussian plug-in reaches 0.429 and 0.001 at shape 2 (covariance shift to 0.7 and a Gaussian texture) and 0.211 and 0.000 at shape 0.5, because its nominal scenes already sit far from its reference law. `learned_energy` has 0.985 and 0.993 at shape 2 and 0.863 and 0.999 at shape 0.5, against 0.942 and 1.000 at shape 2 and 0.720 and 1.000 at shape 0.5 for `oracle_energy`.
+Scenes. In Gaussian clutter every detector has an AUROC of at least 0.999 for the four shifts. In K clutter the Gaussian plug-in reaches 0.429 and 0.001 at shape 2 (covariance shift to 0.7 and a Gaussian texture) and 0.211 and 0.000 at shape 0.5, because its nominal scenes already sit far from its reference law. The compound plug-in, which has the right family, stays within 0.002 of the exact energy (0.943 and 1.000 against 0.942 and 1.000 at shape 2, 0.721 and 1.000 against 0.720 and 1.000 at shape 0.5). `learned_energy` has 0.985 and 0.993 at shape 2 and 0.863 and 0.999 at shape 0.5, above the exact energy for the covariance shift and below it for the Gaussian texture.
 
 ### E5 density
 
-Protocol: flows at 4,000 and 32,000 steps with training sizes 10,000 and 100,000, five seeds, Gaussian clutter and K clutter of shape 2. The error is the Kullback-Leibler divergence in nats from the exact clutter law to the learned law, estimated on 20,000 held-out vectors with the change-of-variables log-density. `density` thresholds the negative learned log-density at quantiles of 20,000 samples of the model itself, and `latent` is the reference-space norm of E1.
+Protocol: flows at 4,000 and 32,000 steps with training sizes 10,000 and 100,000, five seeds, Gaussian clutter and K clutter of shape 2. The error is the Kullback-Leibler divergence in nats from the exact clutter law to the learned law, estimated on the first 20,000 vectors of the test stream with the change-of-variables log-density, integrated with 16 RK4 steps. `density` thresholds the negative learned log-density at quantiles of 20,000 samples of the model itself, and `latent` is the reference-space norm of E1. At 1e-3 the `density` threshold sits near the 20th largest of those 20,000 samples, so the rate it gives is uncertain by about 22 percent ($1/\sqrt{20}$) on top of the noise of the test set, and its 1e-3 column is a rough guide. A last table compares 4, 8, 16 and 32 RK4 steps on the 100,000-vector flows at 32,000 steps, on the first 5,000 test vectors.
 
 **E5 density error**
 
 | model | n_train | steps | KL mean (nats) | range over seeds | mean s.e. |
 |---|---|---|---|---|---|
-| gauss | 10000 | 4000 | 0.056 | 0.045 to 0.062 | 0.002 |
-| gauss | 100000 | 4000 | 0.022 | 0.019 to 0.027 | 0.002 |
-| k2 | 10000 | 4000 | 0.283 | 0.264 to 0.296 | 0.008 |
-| k2 | 100000 | 4000 | 0.231 | 0.221 to 0.235 | 0.007 |
-| gauss | 10000 | 32000 | 0.125 | 0.111 to 0.149 | 0.004 |
-| gauss | 100000 | 32000 | 0.014 | 0.012 to 0.015 | 0.001 |
-| k2 | 10000 | 32000 | 0.276 | 0.254 to 0.291 | 0.007 |
-| k2 | 100000 | 32000 | 0.046 | 0.044 to 0.048 | 0.003 |
+| gauss | 10000 | 4000 | 0.055 | 0.050 to 0.064 | 0.002 |
+| gauss | 100000 | 4000 | 0.022 | 0.020 to 0.024 | 0.002 |
+| k2 | 10000 | 4000 | 0.296 | 0.276 to 0.308 | 0.008 |
+| k2 | 100000 | 4000 | 0.244 | 0.235 to 0.248 | 0.008 |
+| gauss | 10000 | 32000 | 0.126 | 0.108 to 0.155 | 0.004 |
+| gauss | 100000 | 32000 | 0.014 | 0.012 to 0.016 | 0.001 |
+| k2 | 10000 | 32000 | 0.276 | 0.254 to 0.287 | 0.007 |
+| k2 | 100000 | 32000 | 0.051 | 0.049 to 0.052 | 0.003 |
 
 **E5 steps=32000, measured over nominal: gauss**
 
 | n_train | detector | 1e-1 | 1e-2 | 1e-3 |
 |---|---|---|---|---|
-| any | oracle | 0.99 (0.99) 5/5 | 0.95 (0.95) 5/5 | 0.75 (0.75) 5/5 |
-| 10000 | latent | 1.23 (1.18 to 1.27) 0/5 | 1.94 (1.75 to 2.16) 0/5 | 4.40 (3.55 to 5.30) 0/5 |
-| 10000 | density | 1.26 (1.21 to 1.32) 0/5 | 1.95 (1.67 to 2.27) 0/5 | 4.37 (3.70 to 5.05) 0/5 |
-| 100000 | latent | 0.98 (0.96 to 0.99) 5/5 | 0.97 (0.94 to 1.01) 5/5 | 1.03 (0.90 to 1.15) 5/5 |
-| 100000 | density | 0.99 (0.94 to 1.03) 4/5 | 0.93 (0.84 to 1.02) 4/5 | 0.97 (0.75 to 1.10) 5/5 |
+| any | oracle | 1.00 (1.00) 5/5 | 1.01 (1.01) 5/5 | 0.95 (0.95) 5/5 |
+| 10000 | latent | 1.24 (1.19 to 1.30) 0/5 | 2.10 (1.76 to 2.45) 0/5 | 4.73 (3.90 to 5.95) 0/5 |
+| 10000 | density | 1.26 (1.21 to 1.33) 0/5 | 2.10 (1.80 to 2.44) 0/5 | 4.75 (3.85 to 5.95) 0/5 |
+| 100000 | latent | 0.99 (0.97 to 1.00) 5/5 | 1.03 (0.99 to 1.07) 5/5 | 1.11 (1.00 to 1.20) 5/5 |
+| 100000 | density | 0.99 (0.95 to 1.02) 4/5 | 1.00 (0.90 to 1.09) 5/5 | 1.03 (0.90 to 1.15) 5/5 |
 
 **E5 steps=32000, measured over nominal: k2**
 
 | n_train | detector | 1e-1 | 1e-2 | 1e-3 |
 |---|---|---|---|---|
-| any | oracle | 1.00 (1.00) 5/5 | 1.02 (1.02) 5/5 | 0.85 (0.85) 5/5 |
-| 10000 | latent | 1.44 (1.41 to 1.48) 0/5 | 3.24 (2.90 to 3.40) 0/5 | 9.78 (7.80 to 10.8) 0/5 |
-| 10000 | density | 1.35 (1.31 to 1.41) 0/5 | 2.97 (2.56 to 3.18) 0/5 | 7.96 (7.35 to 9.30) 0/5 |
-| 100000 | latent | 1.10 (1.10 to 1.11) 0/5 | 1.16 (1.12 to 1.18) 2/5 | 0.99 (0.90 to 1.10) 5/5 |
-| 100000 | density | 1.08 (1.05 to 1.12) 0/5 | 1.05 (0.97 to 1.09) 5/5 | 0.61 (0.45 to 0.85) 3/5 |
+| any | oracle | 0.98 (0.98) 5/5 | 0.86 (0.86) 5/5 | 0.70 (0.70) 5/5 |
+| 10000 | latent | 1.41 (1.38 to 1.47) 0/5 | 3.03 (2.71 to 3.23) 0/5 | 9.05 (7.35 to 10.0) 0/5 |
+| 10000 | density | 1.32 (1.27 to 1.39) 0/5 | 2.74 (2.37 to 2.99) 0/5 | 7.31 (6.60 to 8.65) 0/5 |
+| 100000 | latent | 1.08 (1.07 to 1.08) 0/5 | 1.07 (0.98 to 1.13) 5/5 | 0.76 (0.65 to 0.95) 5/5 |
+| 100000 | density | 1.05 (1.03 to 1.08) 2/5 | 0.94 (0.84 to 1.09) 4/5 | 0.53 (0.25 to 0.80) 2/5 |
 
-In Gaussian clutter the divergence from the exact law falls from 0.022 to 0.014 nats between 4,000 and 32,000 steps at 100,000 vectors. At 10,000 vectors it rises from 0.056 to 0.125, so the density error follows the overfitting seen in E2. At 100,000 vectors and 32,000 steps the `latent` statistic measures 0.98, 0.97 and 1.03 times nominal at 1e-1, 1e-2 and 1e-3, and the `density` statistic 0.99, 0.93 and 0.97. The test set has 20,000 vectors, so 1e-3 rests on about 20 counts and the five seeds cannot separate the two statistics. At 10,000 vectors both are far above nominal, with 4.40 and 4.37 at 1e-3.
+**E5 log-density against the RK4 step count**
 
-In K clutter of shape 2 the divergence is larger: 0.283 and 0.231 nats at 4,000 steps for 10,000 and 100,000 vectors, and 0.276 and 0.046 at 32,000 steps. The `density` statistic is closer to nominal than `latent` at 10,000 vectors (7.96 against 9.78 at 1e-3) and at 1e-2 for 100,000 vectors (1.05 against 1.16). At 1e-3 and 100,000 vectors it falls below nominal (0.61 against 0.99), on about 20 counts.
+| model | n_train | RK4 steps | KL mean (nats) | KL minus finest | range over seeds | mean abs gap | max abs gap |
+|---|---|---|---|---|---|---|---|
+| gauss | 100000 | 4 | 0.0110 | -0.0027 | -0.0036 to -0.0021 | 0.0250 | 0.3189 |
+| gauss | 100000 | 8 | 0.0133 | -0.0004 | -0.0004 to -0.0003 | 0.0067 | 0.0707 |
+| gauss | 100000 | 16 | 0.0136 | -0.0000 | -0.0000 | 0.0005 | 0.0053 |
+| gauss | 100000 | 32 | 0.0137 | +0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| k2 | 100000 | 4 | 0.0165 | -0.0367 | -0.0383 to -0.0355 | 0.0418 | 0.4764 |
+| k2 | 100000 | 8 | 0.0499 | -0.0034 | -0.0035 to -0.0032 | 0.0118 | 0.1539 |
+| k2 | 100000 | 16 | 0.0532 | -0.0001 | -0.0002 to -0.0000 | 0.0006 | 0.0062 |
+| k2 | 100000 | 32 | 0.0533 | +0.0000 | 0.0000 | 0.0000 | 0.0000 |
+
+In Gaussian clutter the divergence from the exact law falls from 0.022 to 0.014 nats between 4,000 and 32,000 steps at 100,000 vectors. At 10,000 vectors it rises from 0.055 to 0.126, so the density error follows the overfitting seen in E2. At 100,000 vectors and 32,000 steps the `latent` statistic measures 0.99, 1.03 and 1.11 times nominal at 1e-1, 1e-2 and 1e-3, and the `density` statistic 0.99, 1.00 and 1.03. The test set has 20,000 vectors, so 1e-3 rests on about 20 counts (the exact detector measures 0.95 there) and the five seeds cannot separate the two statistics. At 10,000 vectors both are far above nominal, with 4.73 and 4.75 at 1e-3.
+
+In K clutter of shape 2 the divergence is larger: 0.296 and 0.244 nats at 4,000 steps for 10,000 and 100,000 vectors, and 0.276 and 0.051 at 32,000 steps. The `density` statistic is closer to nominal than `latent` at 10,000 vectors (7.31 against 9.05 at 1e-3) and at 1e-2 for 100,000 vectors (0.94 against 1.07). At 1e-3 and 100,000 vectors both fall below nominal, `latent` at 0.76 and `density` at 0.53, on about 20 counts, where the exact detector measures 0.70 on this test set.
+
+Integration. Against 32 steps, 8 steps put the divergence 0.0004 nats too low in Gaussian clutter and 0.0034 nats too low at shape 2 (0.0133 against 0.0137 and 0.0499 against 0.0533). The second is more than the seed error of 0.003. With 16 steps the divergence is within 0.0001 of the 32-step value. The mean absolute difference of the log-density is then 0.0005 and 0.0006 nats (largest 0.0053 and 0.0062), so the numbers above are converged for the training sizes tested here.
 
 ### E6 coupling and width
 
@@ -303,25 +370,25 @@ Protocol: 10,000 training vectors, 8,000 steps, three seeds, 200,000 test vector
 
 | variant | 1e-1 | 1e-2 | 1e-3 | 1e-4 | held-out loss |
 |---|---|---|---|---|---|
-| main | 1.14 (1.12 to 1.17) 0/3 | 1.42 (1.34 to 1.56) 0/3 | 2.01 (1.77 to 2.48) 0/3 | 2.88 (2.60 to 3.40) 0/3 | 10.0656 |
-| independent_b256 | 1.13 (1.11 to 1.15) 0/3 | 1.37 (1.31 to 1.50) 0/3 | 1.90 (1.64 to 2.34) 0/3 | 2.70 (2.10 to 3.30) 0/3 | 10.0702 |
-| ot_b256 | 1.26 (1.22 to 1.29) 0/3 | 2.40 (2.19 to 2.62) 0/3 | 5.68 (4.62 to 6.71) 0/3 | 15.9 (12.0 to 20.1) 0/3 | 11.6089 |
-| width_256 | 1.13 (1.09 to 1.17) 0/3 | 1.54 (1.40 to 1.70) 0/3 | 2.55 (2.12 to 3.02) 0/3 | 4.80 (3.15 to 6.25) 0/3 | 10.0679 |
+| main | 1.14 (1.12 to 1.17) 0/3 | 1.42 (1.34 to 1.56) 0/3 | 2.01 (1.77 to 2.48) 0/3 | 2.88 (2.60 to 3.40) 0/3 | 10.0556 |
+| independent_b256 | 1.13 (1.11 to 1.15) 0/3 | 1.37 (1.31 to 1.50) 0/3 | 1.90 (1.64 to 2.34) 0/3 | 2.70 (2.10 to 3.30) 0/3 | 10.0614 |
+| ot_b256 | 1.26 (1.22 to 1.29) 0/3 | 2.40 (2.19 to 2.62) 0/3 | 5.68 (4.62 to 6.71) 0/3 | 15.9 (12.0 to 20.1) 0/3 | 11.6032 |
+| width_256 | 1.13 (1.09 to 1.17) 0/3 | 1.54 (1.40 to 1.70) 0/3 | 2.55 (2.12 to 3.02) 0/3 | 4.80 (3.15 to 6.25) 0/3 | 10.0573 |
 
 **E6 k2**
 
 | variant | 1e-1 | 1e-2 | 1e-3 | 1e-4 | held-out loss |
 |---|---|---|---|---|---|
-| main | 1.32 (1.27 to 1.34) 0/3 | 1.78 (1.58 to 1.99) 0/3 | 2.20 (1.53 to 2.67) 0/3 | 2.88 (1.85 to 3.55) 0/3 | 9.8389 |
-| independent_b256 | 1.34 (1.30 to 1.38) 0/3 | 1.92 (1.79 to 2.03) 0/3 | 2.72 (2.11 to 3.25) 0/3 | 4.05 (2.50 to 5.50) 0/3 | 9.8492 |
-| ot_b256 | 1.26 (1.24 to 1.28) 0/3 | 2.05 (1.96 to 2.18) 0/3 | 3.22 (2.84 to 3.78) 0/3 | 5.37 (4.35 to 6.70) 0/3 | 11.3690 |
-| width_256 | 1.33 (1.28 to 1.37) 0/3 | 2.43 (2.28 to 2.55) 0/3 | 4.46 (4.23 to 4.71) 0/3 | 8.90 (8.20 to 9.50) 0/3 | 9.8392 |
+| main | 1.32 (1.27 to 1.34) 0/3 | 1.78 (1.58 to 1.99) 0/3 | 2.20 (1.53 to 2.67) 0/3 | 2.88 (1.85 to 3.55) 0/3 | 9.8226 |
+| independent_b256 | 1.34 (1.30 to 1.38) 0/3 | 1.92 (1.79 to 2.03) 0/3 | 2.72 (2.11 to 3.25) 0/3 | 4.05 (2.50 to 5.50) 0/3 | 9.8316 |
+| ot_b256 | 1.26 (1.24 to 1.28) 0/3 | 2.05 (1.96 to 2.18) 0/3 | 3.22 (2.84 to 3.78) 0/3 | 5.37 (4.35 to 6.70) 0/3 | 11.3527 |
+| width_256 | 1.33 (1.28 to 1.37) 0/3 | 2.43 (2.28 to 2.55) 0/3 | 4.46 (4.23 to 4.71) 0/3 | 8.90 (8.20 to 9.50) 0/3 | 9.8244 |
 
 In Gaussian clutter `main` measures 2.01 and 2.88 times nominal at 1e-3 and 1e-4. Halving the batch with independent coupling gives 1.90 and 2.70, inside the seed range of `main`. Widening to 256 units gives 2.55 and 4.80, a little above the baseline, which agrees with the pilot on the validation stream, although the seed ranges overlap. The optimal-transport coupling is the worst variant, with 5.68 at 1e-3 and 15.9 at 1e-4, and its ranges do not overlap those of `independent_b256`, which has the same batch.
 
 In K clutter of shape 2 `main` measures 2.20 and 2.88. The batch of 256 gives 2.72 and 4.05 and the optimal-transport coupling 3.22 and 5.37, with overlapping seed ranges for the two. The wider network is the worst, with 4.46 and 8.90 and ranges that do not overlap those of `main`.
 
-No variant is a clear improvement on `main` at 1e-3 or 1e-4: the only lower values are those of `independent_b256` in Gaussian clutter, inside the seed range of `main`. The held-out loss does not separate the independent-coupling variants. In K clutter `width_256` has a loss of 9.8392 against 9.8389 for `main`, and a ratio at 1e-4 of 8.90 against 2.88. The 11.6089 and 11.3690 of `ot_b256` are measured with independent pairing, whose minimiser is the independent-coupling field, so they do not rank the optimal-transport flow against the others. Three seeds per variant are few, and a single training size and step count were tried.
+No variant is a clear improvement on `main` at 1e-3 or 1e-4: the only lower values are those of `independent_b256` in Gaussian clutter, inside the seed range of `main`. The held-out loss does not separate the independent-coupling variants. In K clutter `width_256` has a loss of 9.8244 against 9.8226 for `main`, and a ratio at 1e-4 of 8.90 against 2.88. The 11.6032 and 11.3527 of `ot_b256` are measured with independent pairing, whose minimiser is the independent-coupling field, so they do not rank the optimal-transport flow against the others. Three seeds per variant are few, and a single training size and step count were tried.
 
 ### Side runs
 
@@ -371,7 +438,7 @@ Eight cells, 1,000,000 training vectors.
 | 1000000 | plugin_gauss | 2.08 (2.08 to 2.09) 0/3 | 10.6 (10.6 to 10.7) 0/3 | 60.5 (60.4 to 60.7) 0/3 | 364 (364 to 366) 0/3 |
 | 1000000 | plugin_compound | 1.00 (1.00) 2/3 | 1.01 (1.00 to 1.02) 2/3 | 1.03 (1.02 to 1.05) 2/3 | 1.09 (1.08 to 1.11) 3/3 |
 
-In Gaussian clutter the learned ratios are 0.97, 0.99, 1.06 and 1.13 at 1e-1, 1e-2, 1e-3 and 1e-4, against 0.98, 1.03, 1.16 and 1.41 at 100,000 vectors. Its excess over the plug-in falls from +0.07 and +0.20 in log10 at 1e-3 and 1e-4 to +0.03 and +0.11, and 2 of 3 seeds cover the nominal rate at 1e-2 and at 1e-4.
+In Gaussian clutter the learned ratios are 0.97, 0.99, 1.06 and 1.13 at 1e-1, 1e-2, 1e-3 and 1e-4, against 0.98, 1.03, 1.16 and 1.41 at 100,000 vectors. Its excess over the plug-in falls from +0.07 and +0.20 in log10 at 1e-3 and 1e-4 to +0.03 and +0.11. The seed coverage counts, 2 of 3 at 1e-2 and at 1e-4, say little here. The stream is 11.5 percent light at 1e-4 (the oracle count is 177 against 200 expected), and the learned counts at 1e-4 are 224 to 230, about 1.3 times those of the plug-in.
 
 In K clutter of shape 2 the ratios are 1.08, 1.14, 0.90 and 0.55, against 1.09, 1.17, 0.97 and 0.66 at 100,000 vectors. The values at 1e-3 and 1e-4 move away from nominal rather than towards it, and the difference with the compound plug-in goes from -0.01 and -0.20 to -0.06 and -0.31. Ten times more training vectors narrow the Gaussian gap and do not bring the shape 2 tail to nominal. With 16 against 64 steps the counts at 1e-3 are 114 against 114 in Gaussian clutter and 87 against 88 at shape 2, so the solver does not explain it. The cause of the lighter tail was not tested.
 
@@ -384,8 +451,8 @@ In K clutter of shape 2 the ratios are 1.08, 1.14, 0.90 and 0.55, against 1.09, 
 | `src/clutter_transport/references.py` | exact false-alarm laws of the oracle, the matched filters and the sample-covariance plug-in, and the exact clutter log-density |
 | `src/clutter_transport/flow.py` | velocity network, flow matching, RK4 maps, change-of-variables log-density, closed-form Gaussian field |
 | `src/clutter_transport/detectors.py`, `calibration.py` | detector statistics, plug-in estimators, exceedance counts for every detector |
-| `src/clutter_transport/stats.py`, `summary.py` | Clopper-Pearson and bootstrap intervals, AUROC, the summary rows behind the tables |
-| `scripts/` | `pilot_validation.py`, `train_flows.py`, `e1_calibration.py` to `e6_ablation.py` (each takes `--quick` for tiny sizes) and `report.py` |
+| `src/clutter_transport/stats.py`, `summary.py` | Clopper-Pearson and Student-t intervals, AUROC, the summary rows behind the tables |
+| `scripts/` | `pilot_validation.py`, `train_flows.py`, `e1_calibration.py` to `e6_ablation.py` (each takes `--quick` for tiny sizes), `e5_rk_check.py`, `report.py` and `update_readme.py` |
 | `tests/` | unit tests with expected values from closed forms or hand calculations, and a quick run of every script |
 | `Makefile`, `.github/workflows/ci.yml` | one target per step; lint and tests on Python 3.11 and 3.12 |
 | `results/` | the JSON files the scripts wrote, `tables/` with CSV files and `tables.md`, the figures, and the folders `d16/` and `n1e6/` of the side runs |
@@ -403,8 +470,10 @@ python scripts/e2_budget.py --runs-dir runs --out results
 python scripts/e3_power.py --runs-dir runs --out results
 python scripts/e4_shift.py --runs-dir runs --out results
 python scripts/e5_density.py --runs-dir runs --out results
+python scripts/e5_rk_check.py --runs-dir runs --out results
 python scripts/e6_ablation.py --runs-dir runs --out results
 python scripts/report.py --results results --figures
+python scripts/update_readme.py
 ```
 
 `runs/` holds the saved weights and is not tracked. The side runs use the same scripts with other options: `--d 16 --models gauss,k2 --n-train 100000 --seeds 0,1,2` for `train_flows.py` and `e1_calibration.py` with `--out results/d16`, and `--models gauss,k2 --n-train 1000000 --seeds 0,1,2` with `--out results/n1e6`. The Makefile has one target per step: `make pilot`, `train`, `e1` to `e6`, `side` and `report`.
@@ -415,26 +484,26 @@ Reference-space detector. The inverse flow maps an observation $x$ to $z = F_\th
 
 Oracle. With the covariance known, $T = x^H \Sigma^{-1} x$. In Gaussian clutter $T \sim \mathrm{Gamma}(d, 1)$. In compound Gaussian clutter $P(T > t) = E_\tau\, Q(d, t/\tau)$. For integer $d$ this is the finite sum $\frac{2\nu^\nu}{\Gamma(\nu)} \sum_{k<d} \frac{t^k}{k!} (t/\nu)^{(\nu-k)/2} K_{\nu-k}(2\sqrt{\nu t})$, with $K$ the modified Bessel function of the second kind. The tests compare each law with quadrature and with Monte Carlo counts inside Clopper-Pearson intervals.
 
-Plug-in detectors. They use the zero-mean sample covariance $\hat\Sigma$ of the same $n$ training vectors and the statistic $\hat T = x^H \hat\Sigma^{-1} x$. `plugin_gauss` takes the $\mathrm{Gamma}(d, 1)$ threshold. `plugin_compound` takes the compound-law threshold at a shape $\hat\nu$ solved from $E \log T = \psi(d) + \psi(\nu) - \log \nu$, so it knows the family of the clutter. In Gaussian clutter the mean false-alarm rate of `plugin_gauss` over training draws is exact, $P(\hat T > \eta) = I_{n/(n+\eta)}(n - d + 1, d)$ with $I$ the regularised incomplete beta function; the row `plugin_exact` prints it.
+Plug-in detectors. They use the zero-mean sample covariance $\hat\Sigma$ of the same $n$ training vectors and the statistic $\hat T = x^H \hat\Sigma^{-1} x$. `plugin_gauss` takes the $\mathrm{Gamma}(d, 1)$ threshold. `plugin_compound` takes the compound-law threshold at a shape $\hat\nu$ solved from $E \log T = \psi(d) + \psi(\nu) - \log \nu$, so it knows the family of the clutter. The same training vectors give $\hat\Sigma$ and $\hat\nu$, so the shape is fitted in sample. In Gaussian clutter the mean false-alarm rate of `plugin_gauss` over training draws is exact, $P(\hat T > \eta) = I_{n/(n+\eta)}(n - d + 1, d)$ with $I$ the regularised incomplete beta function; the row `plugin_exact` prints it.
 
 Matched filters. For a steering vector $p$, $\mathrm{MF} = |p^H \Sigma^{-1} x|^2 / (p^H \Sigma^{-1} p)$ and $\mathrm{NMF} = \mathrm{MF} / T$. In Gaussian clutter $P(\mathrm{MF} > \eta) = e^{-\eta}$, and $P(\mathrm{NMF} > \eta) = (1 - \eta)^{d-1}$ for every texture. A target of output SNR $|a|^2\, p^H \Sigma^{-1} p$ is added with a uniform random phase.
 
 Intervals. Every empirical rate carries the 95 percent Clopper-Pearson interval of its count. A seed counts as covering the nominal rate when that interval contains it.
 
-Paired difference. For each seed the learned and the plug-in counts on the same test stream give $\log_{10} \frac{c + 0.5}{n_\mathrm{test}\, \alpha}$, and the table shows the mean difference over seeds with a 2,000-resample percentile bootstrap interval. With five seeds that interval is a rough guide.
+Paired difference. For each seed the learned and the plug-in counts on the same test stream give $\log_{10} \frac{c + 0.5}{n_\mathrm{test}\, \alpha}$. The table shows the mean difference over seeds with a 95 percent Student-t interval, which has its stated coverage when the per-seed differences are normal. It covers the training seeds only, since all seeds share one test stream. With three or five seeds it is wide and rests on that normality.
 
-Density. The model log-density is $\log \mathcal{N}(z) - \int_0^1 \operatorname{div} v_\theta\, dt$ along the same RK4 path, with the exact trace of the Jacobian. The test sets of E5 are smaller because the trace costs one backward pass per coordinate.
+Density. The model log-density is $\log \mathcal{N}(z) - \int_0^1 \operatorname{div} v_\theta\, dt$ along the same RK4 path, with the exact trace of the Jacobian. The test sets of E5 are smaller because the trace costs one backward pass per coordinate. E5 integrates with 16 RK4 steps, and `scripts/e5_rk_check.py` compares 4, 8, 16 and 32 steps on the flows of 100,000 vectors.
 
 Coupling. The default draws the reference sample of each pair independently of the data sample. The `ot` variant of E6 reorders the reference batch by the minimum-cost assignment on the squared Euclidean distance, computed with the Hungarian algorithm for every batch.
 
 ## Limits
 
-- The data are synthetic: one Toeplitz covariance with $\rho = 0.8$, eight cells in the main grid and sixteen in one side run, two K-distributed shapes and a point target with a known steering vector. Nothing here uses measured returns.
-- The E1 test stream holds 2,000,000 vectors per model, so a rate of 1e-4 rests on about 200 counts. Levels below 1e-4 are out of scope: a rate of 1e-5 would rest on about 20 counts on this stream. E2 uses the first 200,000 vectors, so 1e-4 rests on about 20 counts there.
-- The main grid has five seeds per cell and the side runs have three. All seeds are scored on the same held-out stream, so the spread over seeds leaves out the sampling noise of that stream, and the oracle rows repeat the same counts for every seed.
-- One architecture, one optimiser setting and one solver. The learning rate and the width were chosen in `scripts/pilot_validation.py` on one validation seed. There is no Student-t clutter and no rectified-flow second stage, and the coupling is independent except in the optimal-transport variant of E6.
-- The shift cases of E4 are independent cells with a changed covariance or texture, not a simulated scene. The plug-in detectors use the zero-mean sample covariance, with no shrinkage and no other estimator.
-- E2 to E6 use 8 RK4 steps. In the E1 integration check this changes the counts at 1e-3 by up to 4.5 percent for the flows of 100,000 vectors, and by more for the 1,000-vector flows.
+- The data are synthetic: one Toeplitz covariance with $\rho = 0.8$, eight cells in the main grid and sixteen in one side run, two K-distributed shapes and a point target with a known steering vector, taken at six Doppler values in E3 and two in E4. Nothing here uses measured returns.
+- The E1 test stream holds 2,000,000 vectors per model, so a rate of 1e-4 rests on about 200 counts. Levels below 1e-4 are out of scope: a rate of 1e-5 would rest on about 20 counts on this stream. E2 uses the first 200,000 vectors, so 1e-4 rests on about 20 counts there. The Gaussian stream is 11.5 percent light at 1e-4 (the exact detector counts 177 against 200 expected), so Gaussian rates at that level are read on a light stream. The E5 `density` threshold at 1e-3 comes from about the 20th largest of 20,000 model samples, which makes the rate it realises uncertain by about 22 percent ($1/\sqrt{20}$) before the 20,000 test vectors add their own noise.
+- The main grid has five seeds per cell and the side runs have three. E1, E2, E3, E5 and E6 score every seed on the same held-out stream, so the spread over seeds leaves out the sampling noise of that stream, and the oracle rows repeat the same counts for every seed. E4 draws new windows and scenes for each seed. Intervals over three or five seeds are wide and assume normal differences.
+- One architecture, one optimiser setting and one solver. The learning rate and the width were chosen in `scripts/pilot_validation.py` on one validation seed, and the pilot and E2 read the same validation stream. Neither reads the test stream, so the test counts are not tuned, but separate validation streams would be cleaner. There is no Student-t clutter and no rectified-flow second stage, and the coupling is independent except in the optimal-transport variant of E6.
+- The plug-in detectors use the zero-mean sample covariance, with no shrinkage and no other estimator such as Tyler's or the normalised sample covariance, and no threshold set from held-out clutter. E3 does set every threshold from 400,000 clutter vectors, so its power numbers do not depend on the calibration error measured in E1. The shift cases of E4 are independent cells with a changed covariance or texture, not a simulated scene.
+- The cause of the lighter shape 2 tail at 1,000,000 vectors, and of the heavier one at 16 cells, is not settled. The solver is ruled out (16 steps against 64), and in E6 a wider network or a half batch did not improve calibration at 10,000 vectors. Network capacity, the optimisation budget (32,000 steps cover ten times fewer epochs of 1,000,000 vectors than of 100,000) and the unweighted flow-matching loss on heavy radial tails are confounded in these runs. E2, E3, E4 and E6 use 8 RK4 steps, which in the E1 integration check changes the counts at 1e-3 by up to 4.5 percent for the flows of 100,000 vectors and by more for the 1,000-vector flows.
 
 ## License
 
