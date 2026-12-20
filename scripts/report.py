@@ -19,6 +19,7 @@ from clutter_transport.summary import (
     loss_error_points,
     paired_rows,
     pilot_rows,
+    power_gap_rows,
     power_rows,
     selected_rows,
     shift_rows,
@@ -259,33 +260,63 @@ def e2_tables(data: dict, out: Path) -> list[str]:
     return text
 
 
+def shown_dopplers(rows: list[dict]) -> list[float]:
+    """The smallest Doppler of the sweep and 1.0, the two that get full tables."""
+    values = sorted({r["doppler"] for r in rows})
+    return sorted({values[0], 1.0} & set(values))
+
+
+def gap_cell(r: dict) -> str:
+    """Mean Pd gap over seeds with its t interval."""
+    return f"{r['gap_mean']:+.3f} ({r['ci_low']:+.3f} to {r['ci_high']:+.3f})"
+
+
 def e3_tables(data: dict, out: Path) -> list[str]:
     rows = power_rows(data["records"])
     write_csv(out / "e3_power.csv", rows)
+    gaps = power_gap_rows(data["records"])
+    write_csv(out / "e3_gap.csv", gaps)
     text = []
     for model in MODEL_ORDER:
         for n_train in sorted({r["n_train"] for r in rows if r["model"] == model}):
             sub = [r for r in rows if r["model"] == model and r["n_train"] == n_train]
             alpha = min(r["alpha"] for r in sub)
             snrs = sorted({r["snr_db"] for r in sub})
+            for doppler in shown_dopplers(sub):
+                table = []
+                for det in dict.fromkeys(r["detector"] for r in sub):
+                    cells = {
+                        r["snr_db"]: r
+                        for r in sub
+                        if r["detector"] == det
+                        and r["alpha"] == alpha
+                        and r["doppler"] == doppler
+                    }
+                    pd = [f"{cells[s]['pd_mean']:.3f}" for s in snrs]
+                    pauc = [
+                        f"{cells[s]['pauc_mean']:.3f}" for s in snrs if s in (8, 12)
+                    ]
+                    table.append([det] + pd + pauc)
+                header = ["detector"] + [f"{s} dB" for s in snrs]
+                header += [f"pAUC at {s} dB" for s in snrs if s in (8, 12)]
+                title = f"E3 {model} n_train={n_train}, Doppler {doppler:.2f}:"
+                title += f" Pd at measured Pfa {alpha:g}"
+                text.append(f"{title}\n\n{md_table(header, table)}")
+            mine = [g for g in gaps if (g["model"], g["n_train"]) == (model, n_train)]
+            mine = [g for g in mine if g["alpha"] == alpha]
             table = []
-            for det in dict.fromkeys(r["detector"] for r in sub):
-                cells = {
-                    r["snr_db"]: r
-                    for r in sub
-                    if r["detector"] == det and r["alpha"] == alpha
-                }
-                pd = [f"{cells[s]['pd_mean']:.3f}" for s in snrs]
-                pauc = [f"{cells[s]['pauc_mean']:.3f}" for s in snrs if s in (8, 12)]
-                table.append([det] + pd + pauc)
-            header = ["detector"] + [f"{s} dB" for s in snrs]
-            header += [f"pAUC at {s} dB" for s in snrs if s in (8, 12)]
-            title = f"E3 {model} n_train={n_train}: Pd at measured Pfa {alpha:g}"
+            for doppler in sorted({g["doppler"] for g in mine}):
+                cells = {g["snr_db"]: g for g in mine if g["doppler"] == doppler}
+                table.append([f"{doppler:.2f}"] + [gap_cell(cells[s]) for s in snrs])
+            header = ["Doppler"] + [f"{s} dB" for s in snrs]
+            title = f"E3 {model} n_train={n_train}: Pd of learned_energy minus"
+            title += f" oracle_energy at measured Pfa {alpha:g} (95 percent t interval)"
             text.append(f"{title}\n\n{md_table(header, table)}")
-    if gaps := theory_gaps(data["records"]):
+    if theory := theory_gaps(data["records"]):
         header = ["detector", "false-alarm rate", "largest absolute gap"]
         table = [
-            [g["detector"], f"{g['alpha']:g}", f"{g['max_abs_gap']:.4f}"] for g in gaps
+            [g["detector"], f"{g['alpha']:g}", f"{g['max_abs_gap']:.4f}"]
+            for g in theory
         ]
         title = "E3 oracle Pd against the closed form in Gaussian clutter"
         text.append(f"{title}\n\n{md_table(header, table)}")
@@ -500,35 +531,40 @@ def figures(results: Path, step: int) -> None:
     e3 = load(results / "e3_power.json")
     if e3:
         rows = power_rows(e3["records"])
-        fig, axes = plt.subplots(1, 3, figsize=(10, 3.3), sharey=True)
-        for ax, model in zip(axes, MODEL_ORDER, strict=True):
-            n_train = max(
-                (r["n_train"] for r in rows if r["model"] == model), default=0
-            )
-            alpha = min((r["alpha"] for r in rows), default=0)
-            for det in (
-                "oracle_mf",
-                "oracle_energy",
-                "plugin_energy",
-                "learned_energy",
-            ):
-                sub = [
-                    r
-                    for r in rows
-                    if (r["model"], r["n_train"], r["detector"], r["alpha"])
-                    == (model, n_train, det, alpha)
-                ]
-                if sub:
-                    ax.plot(
-                        [r["snr_db"] for r in sub],
-                        [r["pd_mean"] for r in sub],
-                        marker="o",
-                        label=det,
-                    )
-            ax.set_title(f"{model}, n={n_train}")
-            ax.set_xlabel("SNR (dB)")
-        axes[0].set_ylabel(f"Pd at measured Pfa {alpha:g}")
-        axes[0].legend(fontsize=7)
+        shown = shown_dopplers(rows)
+        alpha = min(r["alpha"] for r in rows)
+        fig, axes = plt.subplots(
+            len(shown), 3, figsize=(10, 3.3 * len(shown)), sharey=True, squeeze=False
+        )
+        for line, doppler in zip(axes, shown, strict=True):
+            for ax, model in zip(line, MODEL_ORDER, strict=True):
+                n_train = max(
+                    (r["n_train"] for r in rows if r["model"] == model), default=0
+                )
+                for det in (
+                    "oracle_mf",
+                    "oracle_nmf",
+                    "oracle_energy",
+                    "learned_energy",
+                ):
+                    sub = [
+                        r
+                        for r in rows
+                        if (r["model"], r["n_train"], r["doppler"], r["detector"])
+                        == (model, n_train, doppler, det)
+                        and r["alpha"] == alpha
+                    ]
+                    if sub:
+                        ax.plot(
+                            [r["snr_db"] for r in sub],
+                            [r["pd_mean"] for r in sub],
+                            marker="o",
+                            label=det,
+                        )
+                ax.set_title(f"{model}, n={n_train}, Doppler {doppler:.2f}")
+                ax.set_xlabel("SNR (dB)")
+            line[0].set_ylabel(f"Pd at measured Pfa {alpha:g}")
+        axes[0][0].legend(fontsize=7)
         fig.tight_layout()
         fig.savefig(results / "fig_e3_power.png", dpi=110)
         plt.close(fig)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -12,6 +13,7 @@ import numpy as np
 import train_flows
 
 from clutter_transport.cli import (
+    csv_floats,
     csv_ints,
     csv_strings,
     describe_options,
@@ -54,14 +56,21 @@ DETECTORS = (
     "plugin_energy",
     "learned_energy",
 )
-TARGET_DOPPLER = 1.0
+# Steering vector exp(1j * doppler * k) / sqrt(d), doppler in radians per cell. The
+# clutter spectrum 0.36 / (1.64 - 1.6 cos(doppler)) falls from 9 at 0 to 0.11 at pi.
+DOPPLERS = (0.0, 0.25, 0.5, 1.0, 2.0, math.pi)
 SNR_DB = (0, 4, 8, 12, 16, 20, 24)
 ALPHAS = (1e-2, 1e-3)
 PAUC_MAX_PFA = 1e-2
 
 
-def statistics(x, clutter, cov_hat, steering, net, rk_steps) -> dict:
-    """Every detector statistic on the rows of x."""
+def learned_energy(net, x, rk_steps) -> np.ndarray:
+    """Squared norm of the reference-space image of each complex row of x."""
+    return latent_energy(net, to_real(x).astype(np.float32), rk_steps)
+
+
+def statistics(x, clutter, cov_hat, steering, learned) -> dict:
+    """Every detector statistic on the rows of x; learned holds their latent energy."""
     mf_o, nmf_o = matched_filter_statistics(x, clutter.covariance, steering)
     mf_p, nmf_p = matched_filter_statistics(x, cov_hat, steering)
     return {
@@ -71,7 +80,7 @@ def statistics(x, clutter, cov_hat, steering, net, rk_steps) -> dict:
         "plugin_mf": mf_p,
         "plugin_nmf": nmf_p,
         "plugin_energy": mahalanobis_energy(x, cov_hat),
-        "learned_energy": latent_energy(net, to_real(x).astype(np.float32), rk_steps),
+        "learned_energy": learned,
     }
 
 
@@ -79,27 +88,38 @@ def stream(clutter, n: int, kind: str) -> np.ndarray:
     return np.concatenate(list(clutter.chunks(n, stream_seed(clutter, kind))))
 
 
-def run_one(clutter, train, net, args) -> dict:
-    """Pd at fixed measured Pfa and partial ROC area for every detector and SNR."""
-    p = steering_vector(clutter.d, TARGET_DOPPLER)
-    cov_hat = covariance_estimate(train)
-    args_stat = (clutter, cov_hat, p, net, args.rk_steps)
-    null = statistics(stream(clutter, args.n_cal, "test"), *args_stat)
+def run_doppler(clutter, cov_hat, net, doppler, null, base, args) -> dict:
+    """Pd and partial ROC area of every detector for one steering vector."""
+    p = steering_vector(clutter.d, doppler)
+    null_stat = statistics(null["x"], clutter, cov_hat, p, null["learned"])
     threshold = {
-        name: [float(np.quantile(null[name], 1.0 - a)) for a in ALPHAS]
+        name: [float(np.quantile(null_stat[name], 1.0 - a)) for a in ALPHAS]
         for name in DETECTORS
     }
-    base = stream(clutter, args.n_target, "target")
     rng = np.random.default_rng(stream_seed(clutter, "target"))
     pd = {name: [[] for _ in ALPHAS] for name in DETECTORS}
     pauc = {name: [] for name in DETECTORS}
     for snr_db in SNR_DB:
-        alt = statistics(inject_target(clutter, base, p, snr_db, rng), *args_stat)
+        x = inject_target(clutter, base, p, snr_db, rng)
+        alt = statistics(x, clutter, cov_hat, p, learned_energy(net, x, args.rk_steps))
         for name in DETECTORS:
             for i, thr in enumerate(threshold[name]):
                 pd[name][i].append(float(np.mean(alt[name] > thr)))
-            pauc[name].append(partial_auc(null[name], alt[name], PAUC_MAX_PFA))
-    out = {"snr_db": list(SNR_DB), "alphas": list(ALPHAS), "pd": pd, "pauc": pauc}
+            pauc[name].append(partial_auc(null_stat[name], alt[name], PAUC_MAX_PFA))
+    return {"doppler": doppler, "pd": pd, "pauc": pauc}
+
+
+def run_one(clutter, train, net, args) -> dict:
+    """Pd at fixed measured Pfa and partial ROC area for every detector and SNR."""
+    cov_hat = covariance_estimate(train)
+    x_null = stream(clutter, args.n_cal, "test")
+    null = {"x": x_null, "learned": learned_energy(net, x_null, args.rk_steps)}
+    base = stream(clutter, args.n_target, "target")
+    by_doppler = {
+        f"{doppler:g}": run_doppler(clutter, cov_hat, net, doppler, null, base, args)
+        for doppler in csv_floats(args.dopplers)
+    }
+    out = {"snr_db": list(SNR_DB), "alphas": list(ALPHAS), "by_doppler": by_doppler}
     if clutter.nu is None:
         snr = 10.0 ** (np.asarray(SNR_DB) / 10.0)
         thr_e = energy_isf(clutter, np.asarray(ALPHAS))
@@ -125,24 +145,26 @@ def main(argv=None) -> None:
     p.add_argument("--n-cal", type=int, default=400_000)
     p.add_argument("--n-target", type=int, default=50_000)
     p.add_argument("--rk-steps", type=int, default=8)
+    p.add_argument("--dopplers", default=",".join(f"{v!r}" for v in DOPPLERS))
     p.add_argument("--quick", action="store_true", help="tiny sizes for CI")
     args = p.parse_args(argv)
     if args.quick:
         args.d, args.n_train, args.seeds, args.step = 4, "200", "0,1", 20
-        args.n_cal, args.n_target, args.rk_steps = 2000, 500, 2
+        args.n_cal, args.n_target, args.rk_steps, args.dopplers = 2000, 500, 2, "0,1"
         train_flows.main(["--quick", "--runs-dir", args.runs_dir, "--out", args.out])
     setup_threads()
     path = Path(args.out) / "e3_power.json"
     old = json.loads(path.read_text())["records"] if path.exists() else []
+    sizes = (args.n_cal, args.n_target)
     records = [
-        r for r in old if (r["n_cal"], r["n_target"]) == (args.n_cal, args.n_target)
+        r for r in old if "by_doppler" in r and (r["n_cal"], r["n_target"]) == sizes
     ]
-    seen = {(r["model"], r["n_train"], r["seed"], r["step"]) for r in records}
+    seen = {(r["model"], r["d"], r["n_train"], r["seed"], r["step"]) for r in records}
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)
         for n in csv_ints(args.n_train):
             for seed in csv_ints(args.seeds):
-                if (model, n, seed, args.step) in seen:
+                if (model, args.d, n, seed, args.step) in seen:
                     continue
                 start = time.time()
                 net = load_net(
@@ -160,11 +182,7 @@ def main(argv=None) -> None:
                     | {"seconds": round(time.time() - start, 1)}
                 )
                 print(model, n, seed, records[-1]["seconds"], "s", flush=True)
-                meta = {
-                    "options": describe_options(args),
-                    "target_doppler": TARGET_DOPPLER,
-                }
-                meta |= machine_state()
+                meta = {"options": describe_options(args)} | machine_state()
                 write_json(path, {"meta": meta, "records": records})
 
 

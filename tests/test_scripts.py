@@ -74,15 +74,19 @@ def test_e2_quick_records_loss_and_counts_for_every_checkpoint(dirs):
     assert data["meta"]["optimal_loss"]["gauss"] > 0
 
 
-def test_e3_quick_has_every_detector_snr_and_a_gaussian_theory(dirs):
+def test_e3_quick_has_every_detector_snr_doppler_and_a_gaussian_theory(dirs):
     out = quick(e3_power, dirs)
     records = json.loads((out / "e3_power.json").read_text())["records"]
     assert len(records) == 6
     by_model = {r["model"]: r for r in records}
-    assert set(by_model["gauss"]["pd"]) == set(e3_power.DETECTORS)
-    assert len(by_model["gauss"]["pd"]["learned_energy"]) == 2
-    assert len(by_model["gauss"]["pd"]["learned_energy"][0]) == len(e3_power.SNR_DB)
-    assert "theory" in by_model["gauss"] and "theory" not in by_model["k2"]
+    gauss = by_model["gauss"]
+    assert set(gauss["by_doppler"]) == {"0", "1"}
+    block = gauss["by_doppler"]["1"]
+    assert block["doppler"] == 1.0
+    assert set(block["pd"]) == set(e3_power.DETECTORS)
+    assert len(block["pd"]["learned_energy"]) == 2
+    assert len(block["pd"]["learned_energy"][0]) == len(e3_power.SNR_DB)
+    assert "theory" in gauss and "theory" not in by_model["k2"]
 
 
 def test_e4_quick_scores_patches_and_scene_shifts(dirs):

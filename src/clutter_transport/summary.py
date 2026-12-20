@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 
 import numpy as np
@@ -208,17 +209,18 @@ def loss_error_correlation(records: list[dict], model: str, n_levels: int = 3) -
 
 
 def power_rows(records: list[dict]) -> list[dict]:
-    """Per model, n_train, detector, SNR and false-alarm rate: Pd over seeds."""
+    """Per model, size, Doppler, detector, SNR and false-alarm rate: Pd over seeds."""
     groups = defaultdict(list)
     for r in records:
-        for det, by_alpha in r["pd"].items():
-            for ai, alpha in enumerate(r["alphas"]):
-                for si, snr in enumerate(r["snr_db"]):
-                    groups[(r["model"], r["n_train"], det, alpha, snr)].append(
-                        (by_alpha[ai][si], r["pauc"][det][si])
-                    )
+        for block in r["by_doppler"].values():
+            for det, by_alpha in block["pd"].items():
+                for ai, alpha in enumerate(r["alphas"]):
+                    for si, snr in enumerate(r["snr_db"]):
+                        key = (r["model"], r["n_train"], block["doppler"])
+                        key += (det, alpha, snr)
+                        groups[key].append((by_alpha[ai][si], block["pauc"][det][si]))
     rows = []
-    for (model, n_train, det, alpha, snr), vals in sorted(
+    for (model, n_train, doppler, det, alpha, snr), vals in sorted(
         groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1:])
     ):
         pd = np.array([v[0] for v in vals])
@@ -227,6 +229,7 @@ def power_rows(records: list[dict]) -> list[dict]:
             {
                 "model": model,
                 "n_train": n_train,
+                "doppler": doppler,
                 "detector": det,
                 "alpha": alpha,
                 "snr_db": snr,
@@ -240,15 +243,54 @@ def power_rows(records: list[dict]) -> list[dict]:
     return rows
 
 
+def power_gap_rows(
+    records: list[dict],
+    detector: str = "learned_energy",
+    reference: str = "oracle_energy",
+) -> list[dict]:
+    """Pd of a detector minus Pd of a reference per seed, with a t interval."""
+    groups = defaultdict(list)
+    for r in records:
+        for block in r["by_doppler"].values():
+            pd = block["pd"]
+            for ai, alpha in enumerate(r["alphas"]):
+                for si, snr in enumerate(r["snr_db"]):
+                    key = (r["model"], r["n_train"], block["doppler"], alpha, snr)
+                    groups[key].append(pd[detector][ai][si] - pd[reference][ai][si])
+    rows = []
+    for (model, n_train, doppler, alpha, snr), gaps in sorted(
+        groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1:])
+    ):
+        lo, hi = t_interval(gaps) if len(gaps) > 1 else (math.nan, math.nan)
+        rows.append(
+            {
+                "model": model,
+                "n_train": n_train,
+                "doppler": doppler,
+                "alpha": alpha,
+                "snr_db": snr,
+                "n_seeds": len(gaps),
+                "gap_mean": float(np.mean(gaps)),
+                "gap_min": float(np.min(gaps)),
+                "gap_max": float(np.max(gaps)),
+                "ci_low": lo,
+                "ci_high": hi,
+            }
+        )
+    return rows
+
+
 def theory_gaps(records: list[dict]) -> list[dict]:
-    """Largest gap over SNR between measured oracle Pd and the closed form."""
+    """Largest gap over SNR and Doppler between oracle Pd and the closed form."""
     worst: dict[tuple, float] = {}
     for r in records:
         for det, by_alpha in r.get("theory", {}).items():
-            for ai, alpha in enumerate(r["alphas"]):
-                gap = np.abs(np.array(r["pd"][det][ai]) - np.array(by_alpha[ai]))
-                key = (det, alpha)
-                worst[key] = max(worst.get(key, 0.0), float(gap.max()))
+            for block in r["by_doppler"].values():
+                for ai, alpha in enumerate(r["alphas"]):
+                    measured = np.array(block["pd"][det][ai])
+                    gap = np.abs(measured - np.array(by_alpha[ai]))
+                    key = (det, alpha)
+                    worst[key] = max(worst.get(key, 0.0), float(gap.max()))
     return [
         {"detector": det, "alpha": alpha, "max_abs_gap": gap}
         for (det, alpha), gap in sorted(worst.items())

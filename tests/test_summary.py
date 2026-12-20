@@ -9,6 +9,7 @@ from clutter_transport.summary import (
     loss_error_correlation,
     paired_rows,
     pilot_rows,
+    power_gap_rows,
     power_rows,
     selected_rows,
     shift_rows,
@@ -99,30 +100,77 @@ def test_loss_error_correlation_sign():
     assert math.isclose(loss_error_correlation(records, "gauss")["spearman_all"], -1.0)
 
 
-def test_power_and_shift_rows_summarise_over_seeds():
-    base = {"model": "k2", "n_train": 100, "alphas": [0.01], "snr_db": [0, 10]}
+def power_record(seed, by_doppler, model="k2"):
+    def block(doppler, pd, pauc):
+        pd = {name: [values] for name, values in pd.items()}
+        return {"doppler": doppler, "pd": pd, "pauc": pauc}
+
+    return {
+        "model": model,
+        "n_train": 100,
+        "seed": seed,
+        "alphas": [0.01],
+        "snr_db": [0, 10],
+        "by_doppler": {str(d): block(d, *args) for d, args in by_doppler.items()},
+    }
+
+
+def test_power_rows_summarise_over_seeds_and_dopplers():
     records = [
-        base
-        | {
-            "seed": 0,
-            "pd": {"learned_energy": [[0.1, 0.5]]},
-            "pauc": {"learned_energy": [0.2, 0.6]},
-        },
-        base
-        | {
-            "seed": 1,
-            "pd": {"learned_energy": [[0.3, 0.7]]},
-            "pauc": {"learned_energy": [0.4, 0.8]},
-        },
+        power_record(
+            0,
+            {
+                0.0: ({"learned_energy": [0.1, 0.5]}, {"learned_energy": [0.2, 0.6]}),
+                1.0: ({"learned_energy": [0.2, 0.4]}, {"learned_energy": [0.3, 0.5]}),
+            },
+        ),
+        power_record(
+            1,
+            {
+                0.0: ({"learned_energy": [0.3, 0.7]}, {"learned_energy": [0.4, 0.8]}),
+                1.0: ({"learned_energy": [0.2, 0.6]}, {"learned_energy": [0.3, 0.7]}),
+            },
+        ),
     ]
     rows = power_rows(records)
-    top = [r for r in rows if r["snr_db"] == 10][0]
+    assert {r["doppler"] for r in rows} == {0.0, 1.0}
+    top = [r for r in rows if r["snr_db"] == 10 and r["doppler"] == 0.0][0]
     assert (
         math.isclose(top["pd_mean"], 0.6)
         and top["pd_min"] == 0.5
         and top["pd_max"] == 0.7
     )
     assert math.isclose(top["pauc_mean"], 0.7)
+    other = [r for r in rows if r["snr_db"] == 10 and r["doppler"] == 1.0][0]
+    assert math.isclose(other["pd_mean"], 0.5)
+
+
+def test_power_gap_rows_subtract_the_reference_seed_by_seed():
+    records = [
+        power_record(
+            seed,
+            {
+                0.5: (
+                    {"learned_energy": [0.2, learned], "oracle_energy": [0.2, 0.4]},
+                    {},
+                )
+            },
+        )
+        for seed, learned in ((0, 0.5), (1, 0.7))
+    ]
+    rows = {r["snr_db"]: r for r in power_gap_rows(records)}
+    flat, top = rows[0], rows[10]
+    assert flat["gap_mean"] == 0.0 and flat["ci_low"] == flat["ci_high"] == 0.0
+    # gaps 0.1 and 0.3: mean 0.2, half width 12.706 * 0.2 / 2 on one degree of freedom
+    half = 12.706 * 0.2 / 2.0
+    assert math.isclose(top["gap_mean"], 0.2)
+    assert math.isclose(top["gap_min"], 0.1) and math.isclose(top["gap_max"], 0.3)
+    assert math.isclose(top["ci_low"], 0.2 - half, abs_tol=1e-3)
+    assert math.isclose(top["ci_high"], 0.2 + half, abs_tol=1e-3)
+    assert top["doppler"] == 0.5 and top["n_seeds"] == 2
+
+
+def test_shift_rows_summarise_over_seeds():
     shifts = [
         {
             "model": "k2",
@@ -240,14 +288,20 @@ def test_pilot_rows_average_the_last_step_over_models_and_sizes():
     assert (second["lr"], second["cells"], second["error"]) == (0.002, 1, 0.1)
 
 
-def test_theory_gaps_keep_the_largest_gap_over_snr_and_records():
+def test_theory_gaps_keep_the_largest_gap_over_snr_doppler_and_records():
+    def block(doppler, pd):
+        return {"doppler": doppler, "pd": {"oracle_mf": pd}, "pauc": {}}
+
     record = {
         "alphas": [0.01, 0.001],
-        "pd": {"oracle_mf": [[0.50, 0.90], [0.40, 0.80]]},
         "theory": {"oracle_mf": [[0.49, 0.92], [0.40, 0.75]]},
+        "by_doppler": {
+            "0": block(0.0, [[0.50, 0.90], [0.40, 0.80]]),
+            "1": block(1.0, [[0.45, 0.85], [0.40, 0.70]]),
+        },
     }
-    other = {"alphas": [0.01, 0.001], "pd": {}, "theory": {}}
+    other = {"alphas": [0.01, 0.001], "by_doppler": {}}
     first, second = theory_gaps([record, other])
     assert (first["detector"], first["alpha"]) == ("oracle_mf", 0.001)
     assert math.isclose(first["max_abs_gap"], 0.05)
-    assert math.isclose(second["max_abs_gap"], 0.02)
+    assert math.isclose(second["max_abs_gap"], 0.07)
