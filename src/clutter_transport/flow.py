@@ -156,6 +156,22 @@ def gaussian_optimal_loss(cov: np.ndarray, nodes: int = 64) -> float:
     return float(total)
 
 
+def gaussian_optimal_field(cov: np.ndarray) -> Field:
+    """Closed-form optimal velocity for N(0, cov) data and the isotropic reference."""
+    c1 = torch.as_tensor(cov, dtype=torch.float32)
+    c0 = REF_VARIANCE * torch.eye(c1.shape[0])
+
+    def field(x: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
+        tt = t.reshape(-1, 1, 1) if t.ndim else t
+        cross = tt * c1 - (1.0 - tt) * c0
+        cov_t = (1.0 - tt) ** 2 * c0 + tt**2 * c1
+        if t.ndim:
+            return (cross @ torch.linalg.solve(cov_t, x.unsqueeze(-1))).squeeze(-1)
+        return (cross @ torch.linalg.solve(cov_t, x.T)).T
+
+    return field
+
+
 def _stage_time(value: float, like: torch.Tensor) -> torch.Tensor:
     return torch.tensor(value, dtype=like.dtype)
 

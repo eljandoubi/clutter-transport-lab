@@ -8,6 +8,7 @@ from scipy.linalg import expm
 from clutter_transport.flow import (
     REF_VARIANCE,
     VelocityNet,
+    gaussian_optimal_field,
     gaussian_optimal_loss,
     heldout_fm_loss,
     integrate,
@@ -87,6 +88,21 @@ def test_gaussian_optimal_loss_matches_monte_carlo_of_the_closed_form_field():
     sq = np.sum((v - (x1 - z)) ** 2, axis=1)
     err = 5 * sq.std() / math.sqrt(n)
     assert abs(sq.mean() - gaussian_optimal_loss(cov)) < err
+
+
+def test_closed_form_field_attains_the_optimal_loss_and_maps_the_covariance():
+    cov = np.array([[1.0, 0.5], [0.5, 2.0]])
+    field = gaussian_optimal_field(cov)
+    rng = np.random.default_rng(9)
+    x = torch.from_numpy(rng.multivariate_normal(np.zeros(2), cov, size=200_000))
+    loss = heldout_fm_loss(field, x.float(), seed=3)
+    assert abs(loss - gaussian_optimal_loss(cov)) < 0.03
+    z = torch.from_numpy(rng.normal(0.0, S0, size=(100_000, 2)).astype(np.float32))
+    mapped = to_data(field, z, 16).numpy()
+    np.testing.assert_allclose(np.cov(mapped.T), cov, atol=0.04)
+    one = field(z[:3], torch.tensor(0.4))
+    many = field(z[:3], torch.full((3,), 0.4))
+    torch.testing.assert_close(one, many)
 
 
 def test_flow_matching_recovers_the_one_dimensional_gaussian_velocity(gaussian_1d_flow):

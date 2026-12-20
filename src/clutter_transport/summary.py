@@ -99,8 +99,8 @@ def budget_rows(records: list[dict], optimum: dict, n_levels: int = 3) -> list[d
     return rows
 
 
-def loss_error_correlation(records: list[dict], model: str, n_levels: int = 3) -> dict:
-    """Spearman correlation of held-out loss with the mean absolute log-ratio."""
+def loss_error_points(records: list[dict], model: str, n_levels: int = 3):
+    """Held-out loss, mean absolute log-ratio and training size of every checkpoint."""
     losses, errors, sizes = [], [], []
     for r in records:
         if r["model"] != model:
@@ -113,7 +113,12 @@ def loss_error_correlation(records: list[dict], model: str, n_levels: int = 3) -
             losses.append(r["fm_loss"][step])
             errors.append(float(np.mean(np.abs(ratios))))
             sizes.append(r["n_train"])
-    losses, errors, sizes = np.array(losses), np.array(errors), np.array(sizes)
+    return np.array(losses), np.array(errors), np.array(sizes)
+
+
+def loss_error_correlation(records: list[dict], model: str, n_levels: int = 3) -> dict:
+    """Spearman correlation of held-out loss with the mean absolute log-ratio."""
+    losses, errors, sizes = loss_error_points(records, model, n_levels)
     out = {
         "n_points": len(losses),
         "spearman_all": float(sps.spearmanr(losses, errors)[0]),

@@ -130,5 +130,5 @@ def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
     names = ("e1_calibration", "e2_budget", "e3_power", "e4_shift", "e5_density")
     for name in names + ("e6_ablation",):
         assert (tables / f"{name}.csv").stat().st_size > 0
-    for name in ("e1_calibration", "e2_budget", "e3_power"):
+    for name in ("e1_calibration", "e2_budget", "e2_loss_vs_error", "e3_power"):
         assert (out / f"fig_{name}.png").stat().st_size > 0

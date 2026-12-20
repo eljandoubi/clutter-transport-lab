@@ -16,6 +16,7 @@ from clutter_transport.summary import (
     calibration_rows,
     density_rows,
     loss_error_correlation,
+    loss_error_points,
     power_rows,
     shift_rows,
 )
@@ -317,6 +318,22 @@ def figures(results: Path, step: int) -> None:
         axes[0].legend(fontsize=7)
         fig.tight_layout()
         fig.savefig(results / "fig_e2_budget.png", dpi=110)
+        plt.close(fig)
+        floors = e2["meta"].get("optimal_loss", {})
+        fig, axes = plt.subplots(1, 3, figsize=(10, 3.3), sharey=True)
+        for ax, model in zip(axes, MODEL_ORDER, strict=True):
+            loss, error, size = loss_error_points(e2["records"], model)
+            if not len(loss):
+                continue
+            floor = floors.get(model, loss.min() - 1e-3)
+            for n_train, color in colors.items():
+                keep = size == n_train
+                ax.scatter(loss[keep] - floor, error[keep], s=8, color=color)
+            ax.set(xscale="log", yscale="log", title=model)
+            ax.set_xlabel("held-out loss above the floor")
+        axes[0].set_ylabel("mean |log10 (measured / nominal)|")
+        fig.tight_layout()
+        fig.savefig(results / "fig_e2_loss_vs_error.png", dpi=110)
         plt.close(fig)
     e3 = load(results / "e3_power.json")
     if e3:

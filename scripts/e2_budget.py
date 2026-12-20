@@ -21,7 +21,12 @@ from clutter_transport.cli import (
     setup_threads,
     write_json,
 )
-from clutter_transport.flow import gaussian_optimal_loss, heldout_fm_loss, load_net
+from clutter_transport.flow import (
+    gaussian_optimal_field,
+    gaussian_optimal_loss,
+    heldout_fm_loss,
+    load_net,
+)
 from clutter_transport.runs import (
     checkpoint_path,
     holdout,
@@ -30,10 +35,9 @@ from clutter_transport.runs import (
 )
 
 
-def optimal_gaussian_loss(clutter) -> float:
-    """Smallest flow-matching loss for Gaussian clutter in real coordinates."""
-    block = clutter.covariance / 2.0
-    return gaussian_optimal_loss(np.kron(np.eye(2), block))
+def real_covariance(clutter) -> np.ndarray:
+    """Covariance of [Re x, Im x] for Gaussian clutter."""
+    return np.kron(np.eye(2), clutter.covariance / 2.0)
 
 
 def main(argv=None) -> None:
@@ -60,7 +64,11 @@ def main(argv=None) -> None:
     old = json.loads(path.read_text())["records"] if path.exists() else []
     records = [r for r in old if r["n_test"] == args.n_test]
     seen = {(r["model"], r["n_train"], r["seed"]) for r in records}
-    optimum = {"gauss": optimal_gaussian_loss(make_clutter("gauss", args.d))}
+    gauss = make_clutter("gauss", args.d)
+    gauss_x = torch.from_numpy(holdout(gauss, args.n_loss, "test"))
+    field = gaussian_optimal_field(real_covariance(gauss))
+    optimum = {"gauss": heldout_fm_loss(field, gauss_x)}
+    exact = {"gauss": gaussian_optimal_loss(real_covariance(gauss))}
     for model in csv_strings(args.models):
         clutter = make_clutter(model, args.d)
         loss_x = torch.from_numpy(holdout(clutter, args.n_loss, "test"))
@@ -88,7 +96,8 @@ def main(argv=None) -> None:
                 )
                 print(model, n, seed, round(time.time() - start, 1), "s", flush=True)
                 meta = {"options": describe_options(args), "levels": list(LEVELS)}
-                meta |= {"optimal_loss": optimum, **machine_state()}
+                meta |= {"optimal_loss": optimum, "optimal_loss_exact": exact}
+                meta |= machine_state()
                 write_json(path, {"meta": meta, "records": records})
 
 
