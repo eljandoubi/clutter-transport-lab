@@ -18,6 +18,7 @@ from clutter_transport.summary import (
     budget_rows,
     calibration_rows,
     density_rows,
+    false_alarm_rows,
     loss_error_correlation,
     loss_error_points,
     paired_rows,
@@ -274,6 +275,27 @@ def gap_cell(r: dict) -> str:
     return f"{r['gap_mean']:+.3f} ({r['ci_low']:+.3f} to {r['ci_high']:+.3f})"
 
 
+def false_alarm_table(rows: list[dict], n_train: int) -> str:
+    """Realised over nominal false-alarm rate of E3: detectors by model and rate."""
+    sub = [r for r in rows if r["n_train"] == n_train]
+    alphas = sorted({r["alpha"] for r in sub}, reverse=True)
+    columns = [
+        (m, a) for m in MODEL_ORDER for a in alphas if any(r["model"] == m for r in sub)
+    ]
+    table = []
+    for det in dict.fromkeys(r["detector"] for r in sub):
+        by_column = {(r["model"], r["alpha"]): r for r in sub if r["detector"] == det}
+        cells = [
+            f"{sig(by_column[c]['ratio_mean'])} "
+            f"({span(by_column[c]['ratio_min'], by_column[c]['ratio_max'])})"
+            for c in columns
+        ]
+        table.append([det] + cells)
+    header = ["detector"] + [f"{m} {a:g}" for m, a in columns]
+    title = "E3 realised over nominal false-alarm rate on the test stream"
+    return f"{title}, n_train={n_train}\n\n{md_table(header, table)}"
+
+
 def e3_tables(data: dict, out: Path) -> list[str]:
     rows = power_rows(data["records"])
     write_csv(out / "e3_power.csv", rows)
@@ -303,7 +325,7 @@ def e3_tables(data: dict, out: Path) -> list[str]:
                 header = ["detector"] + [f"{s} dB" for s in snrs]
                 header += [f"pAUC at {s} dB" for s in snrs if s in (8, 12)]
                 title = f"E3 {model} n_train={n_train}, Doppler {doppler:.2f}:"
-                title += f" Pd at measured Pfa {alpha:g}"
+                title += f" Pd at nominal rate {alpha:g}"
                 text.append(f"{title}\n\n{md_table(header, table)}")
             mine = [g for g in gaps if (g["model"], g["n_train"]) == (model, n_train)]
             mine = [g for g in mine if g["alpha"] == alpha]
@@ -313,8 +335,12 @@ def e3_tables(data: dict, out: Path) -> list[str]:
                 table.append([f"{doppler:.2f}"] + [gap_cell(cells[s]) for s in snrs])
             header = ["Doppler"] + [f"{s} dB" for s in snrs]
             title = f"E3 {model} n_train={n_train}: Pd of learned_energy minus"
-            title += f" oracle_energy at measured Pfa {alpha:g} (95 percent t interval)"
+            title += f" oracle_energy at nominal rate {alpha:g} (95 percent t interval)"
             text.append(f"{title}\n\n{md_table(header, table)}")
+    false_alarms = false_alarm_rows(data["records"])
+    write_csv(out / "e3_false_alarm.csv", false_alarms)
+    sizes = sorted({r["n_train"] for r in false_alarms})
+    text += [false_alarm_table(false_alarms, n_train) for n_train in sizes]
     if theory := theory_gaps(data["records"]):
         header = ["detector", "false-alarm rate", "largest absolute gap"]
         table = [
@@ -599,7 +625,7 @@ def figures(results: Path, step: int) -> None:
                         )
                 ax.set_title(f"{model}, n={n_train}, Doppler {doppler:.2f}")
                 ax.set_xlabel("SNR (dB)")
-            line[0].set_ylabel(f"Pd at measured Pfa {alpha:g}")
+            line[0].set_ylabel(f"Pd at nominal rate {alpha:g}")
         axes[0][0].legend(fontsize=7)
         fig.tight_layout()
         fig.savefig(results / "fig_e3_power.png", dpi=110)

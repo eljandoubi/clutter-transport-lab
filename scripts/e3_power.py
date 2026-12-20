@@ -62,7 +62,7 @@ DOPPLERS = (0.0, 0.25, 0.5, 1.0, 2.0, math.pi)
 SNR_DB = (0, 4, 8, 12, 16, 20, 24)
 ALPHAS = (1e-2, 1e-3)
 PAUC_MAX_PFA = 1e-2
-RESUME_OPTIONS = ("n_cal", "n_target", "rk_steps", "dopplers")
+RESUME_OPTIONS = ("n_cal", "n_test", "n_target", "rk_steps", "dopplers")
 
 
 def learned_energy(net, x, rk_steps) -> np.ndarray:
@@ -89,12 +89,23 @@ def stream(clutter, n: int, kind: str) -> np.ndarray:
     return np.concatenate(list(clutter.chunks(n, stream_seed(clutter, kind))))
 
 
-def run_doppler(clutter, cov_hat, net, doppler, null, base, args) -> dict:
-    """Pd and partial ROC area of every detector for one steering vector."""
+def null_sample(clutter, net, n: int, kind: str, args) -> dict:
+    """First n clutter-only vectors of a hold-out stream and their learned energy."""
+    x = stream(clutter, n, kind)
+    return {"x": x, "learned": learned_energy(net, x, args.rk_steps)}
+
+
+def run_doppler(clutter, cov_hat, net, doppler, cal, test, base, args) -> dict:
+    """Pd, false-alarm counts and partial ROC area of every detector, one steering."""
     p = steering_vector(clutter.d, doppler)
-    null_stat = statistics(null["x"], clutter, cov_hat, p, null["learned"])
+    cal_stat = statistics(cal["x"], clutter, cov_hat, p, cal["learned"])
+    test_stat = statistics(test["x"], clutter, cov_hat, p, test["learned"])
     threshold = {
-        name: [float(np.quantile(null_stat[name], 1.0 - a)) for a in ALPHAS]
+        name: [float(np.quantile(cal_stat[name], 1.0 - a)) for a in ALPHAS]
+        for name in DETECTORS
+    }
+    false_alarms = {
+        name: [int(np.sum(test_stat[name] > thr)) for thr in threshold[name]]
         for name in DETECTORS
     }
     rng = np.random.default_rng(stream_seed(clutter, "target"))
@@ -106,18 +117,20 @@ def run_doppler(clutter, cov_hat, net, doppler, null, base, args) -> dict:
         for name in DETECTORS:
             for i, thr in enumerate(threshold[name]):
                 pd[name][i].append(float(np.mean(alt[name] > thr)))
-            pauc[name].append(partial_auc(null_stat[name], alt[name], PAUC_MAX_PFA))
-    return {"doppler": doppler, "pd": pd, "pauc": pauc}
+            pauc[name].append(partial_auc(cal_stat[name], alt[name], PAUC_MAX_PFA))
+    return {"doppler": doppler, "pd": pd, "false_alarms": false_alarms, "pauc": pauc}
 
 
 def run_one(clutter, train, net, args) -> dict:
-    """Pd at fixed measured Pfa and partial ROC area for every detector and SNR."""
+    """Pd at thresholds from the calibration stream, and the rate they give on test."""
     cov_hat = covariance_estimate(train)
-    x_null = stream(clutter, args.n_cal, "test")
-    null = {"x": x_null, "learned": learned_energy(net, x_null, args.rk_steps)}
+    cal = null_sample(clutter, net, args.n_cal, "calibration", args)
+    test = null_sample(clutter, net, args.n_test, "test", args)
     base = stream(clutter, args.n_target, "target")
     by_doppler = {
-        f"{doppler:g}": run_doppler(clutter, cov_hat, net, doppler, null, base, args)
+        f"{doppler:g}": run_doppler(
+            clutter, cov_hat, net, doppler, cal, test, base, args
+        )
         for doppler in csv_floats(args.dopplers)
     }
     out = {"snr_db": list(SNR_DB), "alphas": list(ALPHAS), "by_doppler": by_doppler}
@@ -144,6 +157,7 @@ def main(argv=None) -> None:
     p.add_argument("--seeds", default="0,1,2,3,4")
     p.add_argument("--step", type=int, default=32000)
     p.add_argument("--n-cal", type=int, default=400_000)
+    p.add_argument("--n-test", type=int, default=400_000)
     p.add_argument("--n-target", type=int, default=50_000)
     p.add_argument("--rk-steps", type=int, default=8)
     p.add_argument("--dopplers", default=",".join(f"{v!r}" for v in DOPPLERS))
@@ -151,7 +165,8 @@ def main(argv=None) -> None:
     args = p.parse_args(argv)
     if args.quick:
         args.d, args.n_train, args.seeds, args.step = 4, "200", "0,1", 20
-        args.n_cal, args.n_target, args.rk_steps, args.dopplers = 2000, 500, 2, "0,1"
+        args.n_cal, args.n_test, args.n_target = 2000, 2000, 500
+        args.rk_steps, args.dopplers = 2, "0,1"
         train_flows.main(["--quick", "--runs-dir", args.runs_dir, "--out", args.out])
     setup_threads()
     path = Path(args.out) / "e3_power.json"
@@ -173,6 +188,7 @@ def main(argv=None) -> None:
                     | {
                         "step": args.step,
                         "n_cal": args.n_cal,
+                        "n_test": args.n_test,
                         "n_target": args.n_target,
                     }
                     | result

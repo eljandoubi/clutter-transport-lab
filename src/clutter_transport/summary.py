@@ -280,6 +280,32 @@ def power_gap_rows(
     return rows
 
 
+def false_alarm_rows(records: list[dict]) -> list[dict]:
+    """Per model, size, detector and rate: E3 false alarms on the test stream."""
+    groups = defaultdict(list)
+    for r in records:
+        for block in r["by_doppler"].values():
+            for det, counts in block["false_alarms"].items():
+                for ai, alpha in enumerate(r["alphas"]):
+                    ratio = counts[ai] / r["n_test"] / alpha
+                    groups[(r["model"], r["n_train"], det, alpha)].append(ratio)
+    return [
+        {
+            "model": model,
+            "n_train": n_train,
+            "detector": det,
+            "alpha": alpha,
+            "n_values": len(ratios),
+            "ratio_mean": float(np.mean(ratios)),
+            "ratio_min": float(np.min(ratios)),
+            "ratio_max": float(np.max(ratios)),
+        }
+        for (model, n_train, det, alpha), ratios in sorted(
+            groups.items(), key=lambda kv: (_order(kv[0][0]), kv[0][1:])
+        )
+    ]
+
+
 def theory_gaps(records: list[dict]) -> list[dict]:
     """Largest gap over SNR and Doppler between oracle Pd and the closed form."""
     worst: dict[tuple, float] = {}

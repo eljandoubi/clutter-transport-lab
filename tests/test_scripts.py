@@ -93,7 +93,63 @@ def test_e3_quick_has_every_detector_snr_doppler_and_a_gaussian_theory(dirs):
     assert set(block["pd"]) == set(e3_power.DETECTORS)
     assert len(block["pd"]["learned_energy"]) == 2
     assert len(block["pd"]["learned_energy"][0]) == len(e3_power.SNR_DB)
+    assert gauss["n_cal"] == gauss["n_test"] == 2000
+    assert set(block["false_alarms"]) == set(e3_power.DETECTORS)
+    assert len(block["false_alarms"]["learned_energy"]) == len(e3_power.ALPHAS)
     assert "theory" in gauss and "theory" not in by_model["k2"]
+
+
+def test_e3_thresholds_come_from_the_calibration_sample_and_counts_from_test():
+    clutter = Clutter(4, RHO)
+    rng = np.random.default_rng(0)
+    cal, test = ({"x": clutter.sample(2000, rng)} for _ in range(2))
+    for sample in (cal, test):
+        sample["learned"] = np.sum(np.abs(sample["x"]) ** 2, axis=1)
+    base = clutter.sample(50, rng)
+    net = VelocityNet(8, hidden=16, layers=2)
+    args = argparse.Namespace(rk_steps=1)
+    out = e3_power.run_doppler(
+        clutter, clutter.covariance, net, 0.0, cal, test, base, args
+    )
+    energy_cal, energy_test = clutter.energy(cal["x"]), clutter.energy(test["x"])
+    expected, in_sample = [], []
+    for alpha in e3_power.ALPHAS:
+        expected.append(np.sum(energy_test > np.quantile(energy_cal, 1.0 - alpha)))
+        in_sample.append(np.sum(energy_test > np.quantile(energy_test, 1.0 - alpha)))
+    assert out["false_alarms"]["oracle_energy"] == expected
+    assert expected != in_sample
+
+
+def test_e3_draws_its_two_clutter_only_samples_from_calibration_and_test(monkeypatch):
+    drawn = []
+    real = e3_power.null_sample
+
+    def spy(clutter, net, n, kind, args):
+        drawn.append((kind, n))
+        return real(clutter, net, n, kind, args)
+
+    monkeypatch.setattr(e3_power, "null_sample", spy)
+    clutter = Clutter(4, RHO)
+    net = VelocityNet(8, hidden=16, layers=2)
+    train = clutter.sample(100, np.random.default_rng(0))
+    sizes = {"n_cal": 300, "n_test": 200, "n_target": 50, "rk_steps": 1}
+    args = argparse.Namespace(dopplers="0", **sizes)
+    out = e3_power.run_one(clutter, train, net, args)
+    assert drawn == [("calibration", 300), ("test", 200)]
+    assert set(out["by_doppler"]) == {"0"}
+
+
+def test_e3_refuses_to_resume_a_file_written_with_other_options(dirs):
+    path = quick(e3_power, dirs) / "e3_power.json"
+    saved = path.read_text()
+    data = json.loads(saved)
+    data["meta"]["options"]["rk_steps"] = 8
+    path.write_text(json.dumps(data))
+    try:
+        with pytest.raises(ValueError, match="rk_steps"):
+            quick(e3_power, dirs)
+    finally:
+        path.write_text(saved)
 
 
 def test_e4_quick_scores_patches_and_scene_shifts(dirs):
@@ -178,9 +234,10 @@ def test_report_prints_tables_and_writes_csv_and_figures(dirs, capsys):
     assert "E2 checkpoint of the lowest validation loss" in printed
     assert "E1 learned minus plug-in" in printed
     assert "E3 oracle Pd against the closed form" in printed
+    assert "E3 realised over nominal false-alarm rate on the test stream" in printed
     tables = out / "tables"
     names = ("e1_calibration", "e2_budget", "e3_power", "e4_shift", "e5_density")
-    for name in names + ("e6_ablation",):
+    for name in names + ("e6_ablation", "e3_false_alarm"):
         assert (tables / f"{name}.csv").stat().st_size > 0
     with (tables / "e2_selected.csv").open() as f:
         selected = list(csv.DictReader(f))

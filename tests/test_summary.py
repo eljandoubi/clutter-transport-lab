@@ -5,6 +5,7 @@ from clutter_transport.summary import (
     budget_rows,
     calibration_rows,
     density_rows,
+    false_alarm_rows,
     log_ratio,
     loss_error_correlation,
     paired_rows,
@@ -168,6 +169,29 @@ def test_power_gap_rows_subtract_the_reference_seed_by_seed():
     assert math.isclose(top["ci_low"], 0.2 - half, abs_tol=1e-3)
     assert math.isclose(top["ci_high"], 0.2 + half, abs_tol=1e-3)
     assert top["doppler"] == 0.5 and top["n_seeds"] == 2
+
+
+def test_false_alarm_rows_divide_counts_by_the_test_size_and_the_nominal_rate():
+    def record(seed, counts):
+        block = {"doppler": 0.0, "false_alarms": {"learned_energy": counts}}
+        return {
+            "model": "k2",
+            "n_train": 100,
+            "seed": seed,
+            "alphas": [0.01, 0.001],
+            "n_test": 1000,
+            "by_doppler": {"0": block},
+        }
+
+    rows = {
+        r["alpha"]: r
+        for r in false_alarm_rows([record(0, [10, 1]), record(1, [14, 3])])
+    }
+    assert math.isclose(rows[0.01]["ratio_mean"], 1.2)
+    assert math.isclose(rows[0.01]["ratio_min"], 1.0)
+    assert math.isclose(rows[0.01]["ratio_max"], 1.4)
+    assert math.isclose(rows[0.001]["ratio_mean"], 2.0)
+    assert rows[0.001]["n_values"] == 2 and rows[0.001]["detector"] == "learned_energy"
 
 
 def test_shift_rows_summarise_over_seeds():
