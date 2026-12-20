@@ -1,3 +1,4 @@
+import argparse
 import csv
 import json
 
@@ -8,10 +9,15 @@ import e4_shift
 import e5_density
 import e5_rk_check
 import e6_ablation
+import numpy as np
 import pilot_validation
 import pytest
 import report
 import train_flows
+
+from clutter_transport.clutter import Clutter
+from clutter_transport.flow import VelocityNet
+from clutter_transport.runs import RHO
 
 
 @pytest.fixture(scope="module")
@@ -113,6 +119,20 @@ def test_e4_quick_scores_patches_and_scene_shifts(dirs):
     assert set(k2["scene"]["rho_0.7"]) == set(scene) | {"plugin_compound"}
     values = [v for by_det in gauss["scene"].values() for v in by_det.values()]
     assert all(0.0 <= v <= 1.0 for v in values)
+
+
+def test_e4_compound_plugin_equals_the_oracle_when_its_parameters_are_exact():
+    clutter = Clutter(4, RHO, 2.0)
+    net = VelocityNet(8, hidden=16, layers=2)
+    args = argparse.Namespace(n_scenes=40, rk_steps=1)
+    rng = np.random.default_rng(0)
+    out = e4_shift.scene_auroc(clutter, clutter.covariance, 2.0, net, args, rng)
+    assert set(out) == {"rho_0.7", "rho_0.9", "texture_gauss", "texture_k05"}
+    for scores in out.values():
+        assert scores["plugin_compound"] == pytest.approx(scores["oracle_energy"])
+    assert any(
+        s["plugin_gauss"] != pytest.approx(s["oracle_energy"]) for s in out.values()
+    )
 
 
 def test_e5_quick_reports_density_error_and_counts(dirs):
